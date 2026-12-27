@@ -1917,7 +1917,7 @@ function setupInput() {
     if (down && !down.pan) { camSpin.yaw = clamp(camSpin.yaw, -4, 4); camSpin.pitch = clamp(camSpin.pitch, -2, 2) * .5; }
     if (down && down.pan) { el.style.cursor = spaceDown ? CUR.grab : ""; down = null; return; }
     if (!down || (mode !== "play" && mode !== "free")) { down = null; return; }
-    const click = down.moved < (e.pointerType === "mouse" ? 6 : 14) && performance.now() - down.t < 1000; down = null;
+    const click = down.moved < (e.pointerType === "mouse" ? 6 : 14) && performance.now() - down.t < (e.pointerType === "mouse" ? 1000 : 350) && e.type !== "pointercancel"; down = null;   // (v260) a finger held to look around, or taken over by the phone, is not a tap
     if (!click) return;
     camStop();
     // ground pick
@@ -2414,7 +2414,24 @@ function* mergeStaticSteps() {   // yields progress 0..1 so the loading screen k
   PERF("[perf] "+JSON.stringify(R_)+` mats=${new Set(meshes.map(m=>m.material)).size}`); PERF(`[perf] merged ${merged} of ${meshes.length} meshes into ${made} in ${(performance.now() - t0) | 0} ms`);
 }
 const PERF = (...a) => { if (/[?&]perf\b/.test(location.search)) console.log(...a); };   // (v259) build figures only with ?perf in the address
+/* (v260, ledat) phones: a finger held on the 3D view moved the browser page as well (page bounce, pull to refresh, hold menu, magnifier, in-app
+   browsers that ignore touch-action). The page keeps every touch for itself, except in lists that really scroll and in text fields. */
+function lockPage() {
+  const TEXT = "input, textarea, select", opt = { passive: false, capture: true };
+  const scrolls = t => { for (let n = t; n && n !== document.body; n = n.parentElement) { const c = getComputedStyle(n);
+    if (/auto|scroll/.test(c.overflowY) && n.scrollHeight > n.clientHeight + 1 || /auto|scroll/.test(c.overflowX) && n.scrollWidth > n.clientWidth + 1) return true; } return false; };
+  const el = e => e.target && e.target.closest ? e.target : null;
+  let free = false;   // the touch began in a scrolling list
+  addEventListener("touchstart", e => { const t = el(e); free = !!t && (!!t.closest(TEXT) || scrolls(t));
+    if (t && t.closest("#gl, .joy, .m2c") && e.cancelable) e.preventDefault(); }, opt);   // pointer events still arrive; no magnifier, no hold menu
+  addEventListener("touchmove", e => { if ((!free || e.touches.length > 1) && e.cancelable) e.preventDefault(); }, opt);
+  for (const n of ["gesturestart", "gesturechange"]) addEventListener(n, e => e.preventDefault(), opt);   // iOS page zoom
+  addEventListener("contextmenu", e => { const t = el(e); if (isTouch && !(t && t.closest(TEXT))) e.preventDefault(); }, opt);
+  addEventListener("dragstart", e => e.preventDefault(), opt);
+  if (isTouch) addEventListener("scroll", () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); }, { passive: true });
+}
 function init() {
+  lockPage();
   if (typeof THREE === "undefined") return fail("Không tải được thư viện 3D. Kiểm tra kết nối mạng rồi tải lại trang.");
   try {
     renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: !isTouch, powerPreference: "high-performance" });
