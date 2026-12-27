@@ -402,5 +402,5 @@ function buildICD() {
 
   /* ---- a few people at work ---- */
   for (const [x, z, t] of [[240, -30, "cong-nhan"], [246, -34, "cong-nhan"], [112, -160, "cong-nhan"], [250, -70, "cong-nhan"], [262, -160, "ky-su"], [200, -150, "cong-nhan"]]) {
-    const c = makeCharacter(t); c.group.position.copy(V3(x, 0, z)); c.group.rotation.y = R() * 6; scene.add(c.group); }
+    CREW.place(x, z, R() * 6, { 240: "clasp", 246: "stand", 112: "signal", 250: "crouch", 262: "clasp", 200: "stand" }[x], x === 246 || x === 262 || x === 112 ? 1 : 0); }   // (v263)
 }

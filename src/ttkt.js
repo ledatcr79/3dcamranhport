@@ -226,8 +226,7 @@ fboat(-130, -794, -.3, 0xe8e8e2);
   for (const [x, z, c] of [[-96, -815, 0xf2c230], [-136, -812, 0xe9e9e4], [-150, -803, 0xe9e9e4]]) { cyl(W, .7, .9, 1.6, c, x, -.6, -z, 10); }
 
   /* ---------- people ---------- */
-  const person = (x, z, shirt) => { const g = G(x, z, R() * 6); cyl(g, .17, .17, .85, 0x2a3240, 0, .43, 0, 6); cyl(g, .22, .2, .65, shirt, 0, 1.18, 0, 6); const h = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 6), L(0xc89a78)); h.position.y = 1.65; g.add(h); };
-  for (const [x, z, c] of [[-115, -712, 0xf2f2ee], [-109, -709, 0x2f6fc4], [-140, -705, 0xf2f2ee]]) person(x, z, c);
+  [[-115, -712], [-109, -709], [-140, -705]].forEach(([x, z], k) => CREW.place(x, z, R() * 6, ["stand", "clasp", "signal"][k], k));   // (v263) ledat's worker models
 }
 
 /* ================= (v156, ảnh ledat) dãy nhà TỔ CẦU BẾN – CƠ GIỚI beside the port road, from Trạm cân 3 south to the guard hut by

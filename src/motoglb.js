@@ -170,6 +170,7 @@ function buildMotoGlb() {
     const M = MOTO_GLB.MODELS[k], c = makeCharacter(riders[j]); c.bike = { g: B.fb, wheels: [] };
     if (/^nv-/.test(riders[j])) rideHelmet(c, [0xf2f2ee, 0xb81f2a, 0x1f3f7a, 0x26282b][j % 4]);   // office staff: motorbike helmet; port staff keep their hard hats
     const dy = -.03 - (.95 - M.seat) * .9, dz = .12 + (-M.seatX - .42) + .2;
+    if (!/^nv-/.test(riders[j])) CREW.wear(c, j === 1 ? 0 : 1, { seat: M.seat + .06 - dy, seed: j });   // (v263) port workers on their way to the site
     for (const o of c.group.children) { o.position.y += dy; o.position.z += dz; } const H = new THREE.Group(); H.add(c.group); B.g.add(H);
     const veh = { x: 0, z: 0, heading: 0, hl: 1.1, hw: .45, v: 0, hidden: false }; vehicles.push(veh);
     const drv = trafficCar(B.g, veh, 1.25);

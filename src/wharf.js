@@ -667,8 +667,7 @@ function buildWharf() {
         for (const [x, z] of [[-4.3, 2.4], [4.6, 2.4], [-4.3, -1.8], [4.6, -1.8]]) b(g, .1, 3.7, .1, L(0x6f777c), x, 1.85, z);
         SCOOTER.park(g, -.2, -2.0, Math.PI / 2 + .1, SCOOTER.tone(5)); SCOOTER.park(g, -3.6, -2.1, Math.PI / 2 - .2, SCOOTER.tone(41)); }
       // a worker in a reflective uniform and white helmet guiding the trucks at the shed mouth
-      { const p = new THREE.Group(); p.position.copy(V3(SX + 5.5, PH, SZ - 4.6)); p.rotation.y = -1.2; scene.add(p);
-        box(p, .5, .75, .32, L(0x8b8a72), 0, 1.15, 0, 0, 0, true); box(p, .52, .1, .34, L(0xd8e85a), 0, 1.25, 0); box(p, .42, .82, .28, L(0x7d7c66), 0, .41, 0); cyl(p, .16, .16, .3, 0xc69373, 0, 1.68, 0, 10); cyl(p, .2, .17, .14, 0xf4f4f4, 0, 1.87, 0, 10); }
+      CREW.place(SX + 5.5, SZ - 4.6, -1.2, "signal", 1, { y: PH });   // (v263)
       // ---- dump trucks: queue in the yard, climb the ramp, turn on the platform, BACK into the shed, tip, drive off down the ramp (one at a time)
       { const segs = [[[-22, -660], [-30, -672], [-38, -682], [-41, -690], [-41, -709], [-39, -716], [-33, -721.5], [-26, -726], [-19, -728]], [[-19, -728], [-27, -727.3], [-33, -724.6], [SX + 1.6, SZ]],
           [[SX + 1.6, SZ], [-32, SZ], [-25, -721.5], [-19, -716], [-16, -709], [-16, -690], [-14, -678], [-6, -668], [4, -662]]].map((p, k) => smoothPath(p, k === 1 ? 4 : 3.2));

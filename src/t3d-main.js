@@ -791,19 +791,7 @@ function vestMat(c) {
   return (C[c] = new THREE.MeshLambertMaterial({ map: t, alphaTest: .5, side: THREE.DoubleSide }));
 }
 /* (v169) a standing / crouching port worker placed as scenery (wharf.js, port.js): the full character in the crew suit with a few poses */
-function placeWorker(x, z, rot, pose = 0, k = 0) {
-  const c = makeCharacter(["cn-cang", "cn-cang-2", "cn-cang-3"][k % 3]), p = c.parts, el = sh => sh.children.find(o => o.isGroup);
-  c.group.position.copy(V3(x, 0, z)); c.group.rotation.y = rot;
-  if (pose === 1) {   // crouching (checking lashings / a hose)
-    for (const [L, s] of [[p.lLeg, 1], [p.rLeg, -1]]) { L.rotation.x = -1.35; L.rotation.z = s * .12; L.userData.knee.rotation.x = 2.25; }
-    c.group.position.y = -.4; p.body.rotation.x = .25; p.lArm.rotation.x = -.9; p.rArm.rotation.x = -1.1; el(p.lArm).rotation.x = -.6; el(p.rArm).rotation.x = -.5;
-  } else if (pose === 2) {   // hands clasped in front (standing by at the berth, as in the photo)
-    for (const [A, s] of [[p.lArm, 1], [p.rArm, -1]]) { A.rotation.x = -.25; A.rotation.z = s * -.12; el(A).rotation.x = -1.05; el(A).rotation.z = s * .35; }
-  } else if (pose === 3) {   // pointing / signalling to a driver
-    p.rArm.rotation.x = -1.35; p.rArm.rotation.z = -.25; el(p.rArm).rotation.x = -.1; p.lArm.rotation.z = .1;
-  } else { p.lArm.rotation.z = .08; p.rArm.rotation.z = -.08; el(p.lArm).rotation.x = -.25; }
-  scene.add(c.group); return c;
-}
+function placeWorker(x, z, rot, pose = 0, k = 0) { return CREW.place(x, z, rot, ["stand", "crouch", "clasp", "signal"][pose], k); }   // (v263) ledat's two worker models (crew.js)
 function makeCharacter(type) {
   const g = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({ color: c });
   const parts = {};
@@ -977,7 +965,7 @@ function makeCharacter(type) {
   return { group: g, parts, phase: 0 };
 }
 function animateChar(c, speed, dt) {
-  if (c.walker) return c.walker(speed, dt);   // (v248) skinned glb people
+  if (c.walker && c.walker(speed, dt) !== false) return;   // (v248) skinned glb people
   const p = c.parts, moving = speed > .1;
   c.phase += dt * (moving ? 2.2 + speed * 1.1 : 0);
   const s = moving ? Math.sin(c.phase) : 0, amp = Math.min(.9, .35 + speed * .09);
@@ -1151,7 +1139,7 @@ function spawnNPCs() {
   const clusters = { kho: [[-12, -40], [-12, -120], [-20, -232]], dac: [[-60, -330], [-150, -350], [-110, -430]], kh: [[60, -640], [120, -600], [150, -680]],
     wharf: [[-150, -942], [-60, -906], [40, -907], [120, -905]] };   // off the truck lanes on the deck (z -918..-925 east, -928..-936 west)
   [["kho", "cong-nhan"], ["kho", "can-bo"], ["dac", "cong-nhan"], ["dac", "cong-nhan"], ["kh", "can-bo"], ["wharf", "cn-cang"], ["wharf", "can-bo"], ["wharf", "cn-cang-2"], ["wharf", "cn-cang-3"]].forEach(([k, type], i) => {
-    const c = makeCharacter(type); scene.add(c.group);
+    const c = CREW.make(i); scene.add(c.group);
     const spots = clusters[k], s = nearestFree(...spots[i % spots.length]) || spots[0];
     npcs.push({ c, x: s[0], z: s[1], path: null, wait: R() * 4, heading: 0, spots, speed: 1.5, jitter: 14 });
   });
@@ -1214,8 +1202,8 @@ function spawnNPCs() {
     });
     officeBike = bike; bike.SP = SP; }
   // (v83) văn phòng container trên cầu tàu: workers and engineers standing at the table, talking things over
-  [["can-bo", -24.6, -899.4, Math.PI], ["cn-cang", -22.9, -899.6, Math.PI], ["can-bo-nu", -23.7, -901.6, 0], ["cn-cang-2", -25.6, -900.8, Math.PI / 2], ["can-bo", -21.6, -901, -Math.PI / 2]].forEach(([type, x, z, h]) => {
-    const c = makeCharacter(type); scene.add(c.group); const hh = Math.atan2(-23.6 - x, -900.4 - z); npcs.push({ c, x, z, heading: hh, rest: hh, still: true, talk: true, r: 0, line: () => "" });
+  [["can-bo", -24.6, -899.4, Math.PI], ["cn-cang", -22.9, -899.6, Math.PI], ["can-bo-nu", -23.7, -901.6, 0], ["cn-cang-2", -25.6, -900.8, Math.PI / 2], ["can-bo", -21.6, -901, -Math.PI / 2]].forEach(([type, x, z, h], k) => {
+    const c = type === "can-bo-nu" ? makeCharacter(type) : CREW.make(k + 1, { talk: { role: k, of: 5 } }); scene.add(c.group); const hh = Math.atan2(-23.6 - x, -900.4 - z); npcs.push({ c, x, z, heading: hh, rest: hh, still: true, talk: true, r: 0, line: () => "" });
   });
   // security guard at the office gate: stands still, turns to greet people nearby
   const gc = makeCharacter("bao-ve"); scene.add(gc.group);
@@ -1464,7 +1452,7 @@ function openAbout() {   // (v99) ledat: nội dung Giới thiệu giống màn 
   const W = document.querySelector("#step0"), q = sel => (W.querySelector(sel) || {}).innerHTML || "";
   const logo = W.querySelector(".wlogo");
   showSheet(`<div class="about">${logo ? `<img class="alogo" alt="Logo Cảng Cam Ranh" src="${logo.src}">` : ""}
-    <p class="aintro">Webapp khám phá, tham quan Cảng Cam Ranh với mô hình 3D giúp chúng ta có thể đi đến từng địa điểm, vị trí toàn cảnh Cảng Cam Ranh và xung quanh Cảng, từ Văn phòng làm việc đến hiện trường khai thác nơi cầu cảng.</p><div class="anote"><div class="wh">Lưu ý</div><p>Đây là phiên bản thử nghiệm, còn có nhiều chi tiết chưa chính xác. Rất mong nhận được sự phản hồi và góp ý xây dựng để ứng dụng được hoàn thiện hơn.</p><p>Mọi ý kiến đóng góp xin liên hệ số điện thoại và Zalo <a href="tel:0919123745"><b>0919.123.745</b></a> (Tổ CNTT - Công ty Cổ phần Cảng Cam Ranh).</p></div><p class="note acopy">© 2026 Công ty Cổ phần Cảng Cam Ranh. All rights reserved.<br>Mô hình 3D máy xúc và xe JCB: iGauravRajput / Sketchfab (<a href="https://sketchfab.com/3d-models/lnt-jcb-loader-machine-3d-model-free-71d5a0da0ae341d9a742b76f40590eac" target="_blank" rel="noopener" style="color:inherit">1</a>, <a href="https://sketchfab.com/3d-models/yellow-jcb--backhoe--loader-3d-model-free-8fe80a3e1f964befa47f3e34c77c7902" target="_blank" rel="noopener" style="color:inherit">2</a>), giấy phép <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>, đã chỉnh sửa.</p></div>`);
+    <p class="aintro">Webapp khám phá, tham quan Cảng Cam Ranh với mô hình 3D giúp chúng ta có thể đi đến từng địa điểm, vị trí toàn cảnh Cảng Cam Ranh và xung quanh Cảng, từ Văn phòng làm việc đến hiện trường khai thác nơi cầu cảng.</p><div class="anote"><div class="wh">Lưu ý</div><p>Đây là phiên bản thử nghiệm, còn có nhiều chi tiết chưa chính xác. Rất mong nhận được sự phản hồi và góp ý xây dựng để ứng dụng được hoàn thiện hơn.</p><p>Mọi ý kiến đóng góp xin liên hệ số điện thoại và Zalo <a href="tel:0919123745"><b>0919.123.745</b></a> (Tổ CNTT - Công ty Cổ phần Cảng Cam Ranh).</p></div><p class="note acopy">© 2026 Công ty Cổ phần Cảng Cam Ranh. All rights reserved.<br>Mô hình 3D máy xúc và xe JCB: iGauravRajput / Sketchfab (<a href="https://sketchfab.com/3d-models/lnt-jcb-loader-machine-3d-model-free-71d5a0da0ae341d9a742b76f40590eac" target="_blank" rel="noopener" style="color:inherit">1</a>, <a href="https://sketchfab.com/3d-models/yellow-jcb--backhoe--loader-3d-model-free-8fe80a3e1f964befa47f3e34c77c7902" target="_blank" rel="noopener" style="color:inherit">2</a>), giấy phép <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>, đã chỉnh sửa.<br>Mô hình 3D công nhân: <a href="https://sketchfab.com/3d-models/pete-14cb64770751479094e2ca07fb5e4793" target="_blank" rel="noopener" style="color:inherit">drifter33</a>, <a href="https://sketchfab.com/3d-models/worker-apl-89149ed089da470eb892e1c9100cc780" target="_blank" rel="noopener" style="color:inherit">max_f5_studio</a> / Sketchfab, giấy phép <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>, đã chỉnh sửa.</p></div>`);
 }
 function showSheet(html) { $("sheetBody").innerHTML = html; $("sheet").hidden = false; }
 function hideSheet() { $("sheet").hidden = true; }

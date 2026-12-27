@@ -2912,7 +2912,7 @@ function buildICD() {
 
   /* ---- a few people at work ---- */
   for (const [x, z, t] of [[240, -30, "cong-nhan"], [246, -34, "cong-nhan"], [112, -160, "cong-nhan"], [250, -70, "cong-nhan"], [262, -160, "ky-su"], [200, -150, "cong-nhan"]]) {
-    const c = makeCharacter(t); c.group.position.copy(V3(x, 0, z)); c.group.rotation.y = R() * 6; scene.add(c.group); }
+    CREW.place(x, z, R() * 6, { 240: "clasp", 246: "stand", 112: "signal", 250: "crouch", 262: "clasp", 200: "stand" }[x], x === 246 || x === 262 || x === 112 ? 1 : 0); }   // (v263)
 }
 
 /* =====================================================================
@@ -7469,8 +7469,7 @@ function buildWharf() {
         for (const [x, z] of [[-4.3, 2.4], [4.6, 2.4], [-4.3, -1.8], [4.6, -1.8]]) b(g, .1, 3.7, .1, L(0x6f777c), x, 1.85, z);
         SCOOTER.park(g, -.2, -2.0, Math.PI / 2 + .1, SCOOTER.tone(5)); SCOOTER.park(g, -3.6, -2.1, Math.PI / 2 - .2, SCOOTER.tone(41)); }
       // a worker in a reflective uniform and white helmet guiding the trucks at the shed mouth
-      { const p = new THREE.Group(); p.position.copy(V3(SX + 5.5, PH, SZ - 4.6)); p.rotation.y = -1.2; scene.add(p);
-        box(p, .5, .75, .32, L(0x8b8a72), 0, 1.15, 0, 0, 0, true); box(p, .52, .1, .34, L(0xd8e85a), 0, 1.25, 0); box(p, .42, .82, .28, L(0x7d7c66), 0, .41, 0); cyl(p, .16, .16, .3, 0xc69373, 0, 1.68, 0, 10); cyl(p, .2, .17, .14, 0xf4f4f4, 0, 1.87, 0, 10); }
+      CREW.place(SX + 5.5, SZ - 4.6, -1.2, "signal", 1, { y: PH });   // (v263)
       // ---- dump trucks: queue in the yard, climb the ramp, turn on the platform, BACK into the shed, tip, drive off down the ramp (one at a time)
       { const segs = [[[-22, -660], [-30, -672], [-38, -682], [-41, -690], [-41, -709], [-39, -716], [-33, -721.5], [-26, -726], [-19, -728]], [[-19, -728], [-27, -727.3], [-33, -724.6], [SX + 1.6, SZ]],
           [[SX + 1.6, SZ], [-32, SZ], [-25, -721.5], [-19, -716], [-16, -709], [-16, -690], [-14, -678], [-6, -668], [4, -662]]].map((p, k) => smoothPath(p, k === 1 ? 4 : 3.2));
@@ -8883,8 +8882,7 @@ fboat(-130, -794, -.3, 0xe8e8e2);
   for (const [x, z, c] of [[-96, -815, 0xf2c230], [-136, -812, 0xe9e9e4], [-150, -803, 0xe9e9e4]]) { cyl(W, .7, .9, 1.6, c, x, -.6, -z, 10); }
 
   /* ---------- people ---------- */
-  const person = (x, z, shirt) => { const g = G(x, z, R() * 6); cyl(g, .17, .17, .85, 0x2a3240, 0, .43, 0, 6); cyl(g, .22, .2, .65, shirt, 0, 1.18, 0, 6); const h = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 6), L(0xc89a78)); h.position.y = 1.65; g.add(h); };
-  for (const [x, z, c] of [[-115, -712, 0xf2f2ee], [-109, -709, 0x2f6fc4], [-140, -705, 0xf2f2ee]]) person(x, z, c);
+  [[-115, -712], [-109, -709], [-140, -705]].forEach(([x, z], k) => CREW.place(x, z, R() * 6, ["stand", "clasp", "signal"][k], k));   // (v263) ledat's worker models
 }
 
 /* ================= (v156, ảnh ledat) dãy nhà TỔ CẦU BẾN – CƠ GIỚI beside the port road, from Trạm cân 3 south to the guard hut by
@@ -10994,6 +10992,103 @@ function makeWalker(file, height, o = {}) {
   return c;
 }
 
+/* (v263, ledat) the port workers: ledat's two models, "pete" (orange safety vest, dark trousers) and "apl" (orange / navy coverall with reflective
+   bands), reduced and rigged with mdl-tools/people.py -> cn_pete.glb / cn_apl.glb (or the base64 *_glb.txt copies on the claude.ai page).
+   One file holds 3 levels of detail on one 14-bone skeleton; every worker shares geometry and textures and only owns its bones.
+   CREW.make(k, o) -> { group, parts, walker(speed, dt) } like makeCharacter(); CREW.wear(c, k, o) dresses an existing character (motorbike riders).
+   CREW.place(x, z, rot, job, k) puts a worker somewhere for good. Jobs: "stand", "crouch", "clasp", "signal", "talk". */
+const CREW = (() => {
+  const D = Math.PI / 180, KIND = { pete: { file: "cn_pete", h: 1.76, lower: 28, asked: false }, apl: { file: "cn_apl", h: 1.74, lower: 28, asked: false } }, all = [], still = [];
+  const BONES = ["hips", "spine", "chest", "head", "armL", "foreL", "armR", "foreR", "thighL", "shinL", "footL", "thighR", "shinR", "footR"];
+  const touch = () => typeof isTouch !== "undefined" && isTouch;
+  function load(K) {
+    if (K.asked) return K.asked;
+    return (K.asked = glbFile(K.file, 263).then(s => {
+      s.updateMatrixWorld(true); const M = {}; s.traverse(o => { if (o.isSkinnedMesh) M[o.name] = o; });
+      const sk = M.LOD0.skeleton, rest = {}; sk.bones.forEach(b => { rest[b.name] = b.position.clone(); });
+      const names = sk.bones.map(b => b.name), parent = sk.bones.map(b => names.indexOf(b.parent && b.parent.name));
+      K.lod = {}; for (const n in M) { const q = M[n], map = q.material.map, hair = n === "HAIR0"; map.encoding = THREE.LinearEncoding; map.anisotropy = n === "LOD0" ? 4 : 1; map.needsUpdate = true;   // the page renders without sRGB output
+        const m = new THREE.MeshPhongMaterial({ map, shininess: 10, specular: 0x161616, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: .14, skinning: true }); if (hair) { m.alphaTest = .35; m.side = THREE.DoubleSide; }
+        q.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .5, 0), .75); K.lod[n] = { g: q.geometry, m }; }
+      const leg = { th: [rest.shinL.y, rest.shinL.z], sh: [rest.footL.y, rest.footL.z] }, hipY = rest.hips.y + rest.thighL.y, an = -(hipY + leg.th[0] + leg.sh[0]); leg.heel = [an, -.03]; leg.toe = [an, .085];
+      Object.assign(K, { names, parent, rest, inv: sk.boneInverses, leg, hipY }); K.cyc = (foot(K, .1, 1).z - foot(K, .4, 1).z) / .3; K.ready = true; return K;
+    }).catch(e => { console.warn("crew glb", K.file, e); }));
+  }
+  // sagittal position (y up, z forward, unit height) of the lower end of the foot relative to the hip joint, for the walking angles of walkers.js
+  const rot = (v, q) => [v[0] * Math.cos(q) + v[1] * Math.sin(q), v[1] * Math.cos(q) - v[0] * Math.sin(q)];
+  function low(L, hip, knee, ank) { const h = hip * D, s = h - knee * D, f = s + ank * D, A = rot(L.th, h), S = rot(L.sh, s), y = A[0] + S[0]; return { y: Math.min(y + rot(L.heel, f)[0], y + rot(L.toe, f)[0]), z: A[1] + S[1] }; }
+  const foot = (K, p, a) => low(K.leg, GAIT.hip(p) * a, GAIT.knee(p) * a, GAIT.ankle(p) * a);
+  const sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+
+  function dress(c, kind, o) {
+    const K = KIND[kind], group = c.group, body = new THREE.Group(), H = K.h * (o.size || 1), seed = o.seed || 0; body.rotation.y = Math.PI; body.scale.setScalar(H); group.userData.dyn = true; group.add(body);   // the models face +z, the site's people face -z
+    let B = null, old = group.children.filter(q => q !== body), meshes = null, lv = -1, ph = (seed * .37) % 1, k = 0, t = 0, mode = "", mix = 1, tick = 0; const from = {}, P = new THREE.Vector3();
+    const build = () => {
+      const b = K.names.map(n => { const q = new THREE.Bone(); q.name = n; q.position.copy(K.rest[n]); return q; }); B = {}; b.forEach((q, i) => { B[q.name] = q; if (K.parent[i] >= 0) b[K.parent[i]].add(q); else body.add(q); });
+      const S = new THREE.Skeleton(b, K.inv), I = new THREE.Matrix4(); meshes = {};
+      for (const n in K.lod) { const m = new THREE.SkinnedMesh(K.lod[n].g, K.lod[n].m); m.bind(S, I); m.castShadow = n !== "HAIR0"; m.receiveShadow = false; m.visible = false; body.add(m); meshes[n] = m; }
+      for (const q of old) group.remove(q); old = null;   // the drawn stand-in is no longer needed
+    };
+    const set = (n, x, y = 0, z = 0) => B[n].rotation.set(x * D, y * D, z * D), lo = K.lower;
+    const down = (y, sh = 0, z = 0) => B.hips.position.set(sh, K.rest.hips.y - (K.hipY + y), K.rest.hips.z + z);   // hips so that a foot `y` below the hip joint touches the ground
+    /* feet apart (deg), weight moving slowly from one leg to the other: the usual base of a standing person */
+    const base = (w, open = 0) => { const sh = Math.sin(w * .31 + seed) * .012 + Math.sin(w * .19) * .006, tl = Math.atan(sh / (K.rest.hips.y - .07)) / D;
+      down(low(K.leg, 0, 0, 0).y * Math.cos(open * D), sh); set("hips", 0, sh * 90, 0); set("spine", 0, 0, sh * 60);
+      set("thighL", 0, 6, open - tl); set("shinL", 0); set("footL", 0, 0, tl - open); set("thighR", 0, -6, -open - tl); set("shinR", 0); set("footR", 0, 0, tl + open); return sh; };
+    const look = w => Math.sin(w * .27 + seed * 2) * 22 * sm(Math.sin(w * .11 + seed) * 2) + Math.sin(w * .43) * 5;   // now and then the head turns away for a while
+    const JOB = {
+      walk: () => { const a = k, S = Math.sin(ph * 2 * Math.PI), C = Math.cos(ph * 2 * Math.PI), br = Math.sin(t * 1.7) * (1 - a);
+        for (const [s, p, q] of [["L", ph, 1], ["R", ph + .5, -1]]) { set("thigh" + s, -GAIT.hip(p) * a, 0, q * 1.5); set("shin" + s, GAIT.knee(p) * a); set("foot" + s, -GAIT.ankle(p) * a, 0, q * -1.5); }
+        set("hips", 1.5 * a, C * -5 * a, S * 2.2 * a); set("spine", 1.5 * a, C * 3 * a, S * -1.6 * a); set("chest", br * .7, C * 6 * a, S * -.8 * a); set("head", -2 * a, C * -4 * a + look(t) * (1 - a * .6), 0);
+        if (c.push) { set("chest", 9, -12, 0); set("armL", -28, 0, -lo - 4); set("foreL", -22, 0, -30); set("armR", -30, 0, lo - 22); set("foreR", -20, 0, 0); }   // both hands on the handlebar
+        else { set("armL", (C * 18 - 2) * a - 3 * (1 - a), 0, -lo); set("armR", (-C * 18 - 2) * a - 3 * (1 - a), 0, lo); set("foreL", -8 - (14 - C * 9) * a, 0, 0); set("foreR", -8 - (14 + C * 9) * a, 0, 0); }
+        down(Math.min(foot(K, ph, a).y, foot(K, ph + .5, a).y), S * -.008 * a); },
+      stand: w => { const sh = base(w), br = Math.sin(w * 1.6), h = look(w); set("chest", br * .6, h * .15, -sh * 50); set("head", 3 + Math.sin(w * .37) * 3, h * .85, Math.sin(w * .5) * 1.5);
+        set("armL", -3 + br * .4, 0, -lo + 1); set("foreL", -12, 0, -4); set("armR", -4 - br * .4, 0, lo - 1); set("foreR", -14, 0, 4); },
+      clasp: w => { const sh = base(w, 1), br = Math.sin(w * 1.5), h = look(w); set("chest", br * .6, h * .15, -sh * 50); set("head", 5 + Math.sin(w * .33) * 3, h * .85, 0);   // hands together in front of the belt
+        set("armL", -16 + br * .5, 0, -lo + 5); set("foreL", -38, 0, -52); set("armR", -14 + br * .5, 0, lo - 5); set("foreR", -36, 0, 52); },
+      signal: w => { const sh = base(w, 3), u = (w % 9) / 9, on = sm(u / .07) * sm((.74 - u) / .07), wv = Math.sin(w * 4.4), h = look(w) * (1 - on);   // waves a truck on with the right forearm, rests, waves again
+        set("chest", 0, -6 * on, -sh * 50); set("head", 1, h, 0); set("armR", -4 - 62 * on, 0, lo + 2 * on); set("foreR", -12 - (58 + wv * 24) * on, 0, 0); set("armL", -3 - 10 * on, 0, -lo + 1 - 8 * on); set("foreL", -10 - 22 * on, 0, 0); },
+      crouch: w => { const a = 104, kn = 128, an = 26, wk = Math.sin(w * 2.6), wk2 = Math.sin(w * 1.7 + 1), y = low(K.leg, a, kn, an).y, h = Math.sin(w * .23 + seed) > .75 ? 14 : 0;   // squatting, both hands busy on something low
+        c.tuck = c.tuck || low(K.leg, a, kn, an).z; down(y, 0, -c.tuck * .5); set("hips", 0); set("thighL", -a, -14, 6); set("thighR", -a, 14, -6); for (const s of ["L", "R"]) { set("shin" + s, kn); set("foot" + s, -an); }
+        set("spine", 14); set("chest", 16 + wk2 * 1.5, wk2 * 3, 0); set("head", 8 - h + wk2 * 2, wk2 * 5, 0);
+        set("armL", -66 + wk * 5, 0, -lo - 2); set("foreL", -18 - wk * 9, 0, -26); set("armR", -60 - wk * 7, 0, lo + 2); set("foreR", -24 + wk * 12, 0, 26); },
+      talk: w0 => { const n = o.talk.of || 2, r = o.talk.role || 0, T = w0, slot = Math.floor(T / 5.6), u = T / 5.6 - slot, me = ((slot * (n > 2 ? 2 : 1)) % n + n) % n === r, sp = me ? sm(u / .12) * sm((1 - u) / .12) : 0, w = T + r * 11.3;   // takes turns speaking, the others listen and nod
+        const R = q => { const x = Math.sin((slot + r * 7) * 12.9898 + q * 78.233) * 43758.5453; return x - Math.floor(x); }, br = Math.sin(w * 1.6), sh = base(w);
+        const g1 = sp * (.75 + .25 * Math.sin(w * 2.3)) * (R(1) > .25 ? 1 : .25), g2 = sp * (.7 + .3 * Math.sin(w * 1.9 + 1)) * (R(2) > .5 ? 1 : .12), nod = (1 - sp) * Math.pow(Math.max(0, Math.sin(w * .9)), 6) * Math.sin(w * 7) * 5;
+        set("chest", br * .6 + sp * 1.5, Math.sin(w * .8) * 2 * sp, -sh * 50); set("head", 3 + nod + sp * Math.sin(w * 2.1) * 3, Math.sin(w * .31) * 14 + sp * Math.sin(w * 1.3) * 5, Math.sin(w * .5) * 2);
+        set("armR", -6 - 16 * g1, 0, lo - 3 * g1); set("foreR", -12 - 60 * g1 - Math.sin(w * 4.1) * 7 * g1, 0, 4 + 30 * g1); set("armL", -5 - 14 * g2, 0, -lo + 3 * g2); set("foreL", -12 - 56 * g2 - Math.sin(w * 3.7 + 2) * 7 * g2, 0, -(4 + 30 * g2)); },
+      ride: w => { B.hips.position.set(0, (o.seat || .93) / H - K.rest.thighL.y, K.rest.hips.z - .03); set("hips", 4); set("spine", 5); set("chest", 5); set("head", -8, look(w) * .5, 0);   // seated on a motorbike
+        for (const [s, q] of [["L", 1], ["R", -1]]) { set("thigh" + s, -74, q * -4, q * 2); set("shin" + s, 80); set("foot" + s, 0); set("arm" + s, -46, 0, q * (-lo + 6)); set("fore" + s, -24, 0, q * -10); } },
+    };
+    const run = (job, speed, dt) => {
+      if (job !== mode) { if (mode) { for (const n of BONES) from[n] = B[n].quaternion.clone(); from.p = B.hips.position.clone(); mix = 0; } mode = job; }
+      JOB[job](t + seed * 7.3);
+      if (mix < 1) { mix = Math.min(1, mix + dt / .35); const e = sm(mix); for (const n of BONES) { const q = B[n].quaternion.clone(); B[n].quaternion.copy(from[n]).slerp(q, e); } B.hips.position.lerpVectors(from.p, B.hips.position.clone(), e); }
+    };
+    c.isCrew = true; c.kind = kind; c.job = o.job || "stand";
+    c.walker = (speed, dt) => {
+      if (!camera) return !old || !old.length ? undefined : false;
+      const d = camera.position.distanceTo(group.getWorldPosition(P));
+      if (!B) { if (!K.asked && glbNear(d, 380)) load(K); if (!K.ready) return old.length ? false : undefined; build(); }
+      const T = touch(), n = d < (T ? 5 : 9) ? 0 : d < (T ? 18 : 36) ? 1 : d < (T ? 130 : 230) ? 2 : 3; if (n !== lv) { lv = n; meshes.LOD0.visible = n === 0; if (meshes.HAIR0) meshes.HAIR0.visible = n === 0; meshes.LOD1.visible = n === 1; meshes.LOD2.visible = n === 2; }
+      t += dt; const w = speed > .1 ? 1 : 0, moving = !!c.bike || w || k > 0; if (n === 3 && !c.force) return;
+      k += (w - k) * Math.min(1, dt * 6); if (k < .002) k = 0; if (k > 0 || w) ph = (ph + Math.max(speed, k * .5) * dt / (K.cyc * H)) % 1;
+      if (n === 2 && !moving && mode && !c.force && (tick = (tick + 1) % 4)) return;   // far away and standing: 1 frame in 4 is plenty
+      run(c.bike ? "ride" : w || k > .02 || c.push ? "walk" : o.talk ? "talk" : c.job, speed, dt);
+    };
+    all.push(c); return c;
+  }
+  const make = (k, o = {}) => dress({ group: new THREE.Group(), parts: {}, phase: 0 }, ["apl", "pete"][k % 2], Object.assign({ seed: k + 1, size: .97 + ((k * 5) % 7) * .01 }, o));
+  const wear = (c, k, o = {}) => dress(c, ["apl", "pete"][k % 2], Object.assign({ seed: k + 1 }, o));
+  function place(x, z, rotY, job, k, o = {}) {
+    const c = make(k, Object.assign({ job }, o)); c.group.position.copy(V3(x, o.y || 0, z)); c.group.rotation.y = rotY; (o.parent || scene).add(c.group); still.push(c);
+    if (still.length === 1) anim.push((t, dt) => { for (const q of still) q.walker(0, Math.min(dt || .016, .1)); });
+    return c;
+  }
+  return { KIND, all, still, load, make, wear, place };
+})();
+
 /* (v251, ledat) two visitors talking to each other in front of the office lobby: Renderpeople posed models "Dennis" (1.87 m) and "Mei" (1.70 m), 30k triangles each,
    from ledat's Blender files (khach_dennis_glb.txt / khach_mei_glb.txt = base64 of the glb). (v252) The scans got a small skeleton
    (rig.py: root, chest, head, jaw, and the free left arm = arm, fore, hand; Dennis's sleeve was cut loose from the jacket), so they talk with gestures, see visitorTalk().
@@ -11297,6 +11392,7 @@ function buildMotoGlb() {
     const M = MOTO_GLB.MODELS[k], c = makeCharacter(riders[j]); c.bike = { g: B.fb, wheels: [] };
     if (/^nv-/.test(riders[j])) rideHelmet(c, [0xf2f2ee, 0xb81f2a, 0x1f3f7a, 0x26282b][j % 4]);   // office staff: motorbike helmet; port staff keep their hard hats
     const dy = -.03 - (.95 - M.seat) * .9, dz = .12 + (-M.seatX - .42) + .2;
+    if (!/^nv-/.test(riders[j])) CREW.wear(c, j === 1 ? 0 : 1, { seat: M.seat + .06 - dy, seed: j });   // (v263) port workers on their way to the site
     for (const o of c.group.children) { o.position.y += dy; o.position.z += dz; } const H = new THREE.Group(); H.add(c.group); B.g.add(H);
     const veh = { x: 0, z: 0, heading: 0, hl: 1.1, hw: .45, v: 0, hidden: false }; vehicles.push(veh);
     const drv = trafficCar(B.g, veh, 1.25);
@@ -12129,19 +12225,7 @@ function vestMat(c) {
   return (C[c] = new THREE.MeshLambertMaterial({ map: t, alphaTest: .5, side: THREE.DoubleSide }));
 }
 /* (v169) a standing / crouching port worker placed as scenery (wharf.js, port.js): the full character in the crew suit with a few poses */
-function placeWorker(x, z, rot, pose = 0, k = 0) {
-  const c = makeCharacter(["cn-cang", "cn-cang-2", "cn-cang-3"][k % 3]), p = c.parts, el = sh => sh.children.find(o => o.isGroup);
-  c.group.position.copy(V3(x, 0, z)); c.group.rotation.y = rot;
-  if (pose === 1) {   // crouching (checking lashings / a hose)
-    for (const [L, s] of [[p.lLeg, 1], [p.rLeg, -1]]) { L.rotation.x = -1.35; L.rotation.z = s * .12; L.userData.knee.rotation.x = 2.25; }
-    c.group.position.y = -.4; p.body.rotation.x = .25; p.lArm.rotation.x = -.9; p.rArm.rotation.x = -1.1; el(p.lArm).rotation.x = -.6; el(p.rArm).rotation.x = -.5;
-  } else if (pose === 2) {   // hands clasped in front (standing by at the berth, as in the photo)
-    for (const [A, s] of [[p.lArm, 1], [p.rArm, -1]]) { A.rotation.x = -.25; A.rotation.z = s * -.12; el(A).rotation.x = -1.05; el(A).rotation.z = s * .35; }
-  } else if (pose === 3) {   // pointing / signalling to a driver
-    p.rArm.rotation.x = -1.35; p.rArm.rotation.z = -.25; el(p.rArm).rotation.x = -.1; p.lArm.rotation.z = .1;
-  } else { p.lArm.rotation.z = .08; p.rArm.rotation.z = -.08; el(p.lArm).rotation.x = -.25; }
-  scene.add(c.group); return c;
-}
+function placeWorker(x, z, rot, pose = 0, k = 0) { return CREW.place(x, z, rot, ["stand", "crouch", "clasp", "signal"][pose], k); }   // (v263) ledat's two worker models (crew.js)
 function makeCharacter(type) {
   const g = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({ color: c });
   const parts = {};
@@ -12315,7 +12399,7 @@ function makeCharacter(type) {
   return { group: g, parts, phase: 0 };
 }
 function animateChar(c, speed, dt) {
-  if (c.walker) return c.walker(speed, dt);   // (v248) skinned glb people
+  if (c.walker && c.walker(speed, dt) !== false) return;   // (v248) skinned glb people
   const p = c.parts, moving = speed > .1;
   c.phase += dt * (moving ? 2.2 + speed * 1.1 : 0);
   const s = moving ? Math.sin(c.phase) : 0, amp = Math.min(.9, .35 + speed * .09);
@@ -12489,7 +12573,7 @@ function spawnNPCs() {
   const clusters = { kho: [[-12, -40], [-12, -120], [-20, -232]], dac: [[-60, -330], [-150, -350], [-110, -430]], kh: [[60, -640], [120, -600], [150, -680]],
     wharf: [[-150, -942], [-60, -906], [40, -907], [120, -905]] };   // off the truck lanes on the deck (z -918..-925 east, -928..-936 west)
   [["kho", "cong-nhan"], ["kho", "can-bo"], ["dac", "cong-nhan"], ["dac", "cong-nhan"], ["kh", "can-bo"], ["wharf", "cn-cang"], ["wharf", "can-bo"], ["wharf", "cn-cang-2"], ["wharf", "cn-cang-3"]].forEach(([k, type], i) => {
-    const c = makeCharacter(type); scene.add(c.group);
+    const c = CREW.make(i); scene.add(c.group);
     const spots = clusters[k], s = nearestFree(...spots[i % spots.length]) || spots[0];
     npcs.push({ c, x: s[0], z: s[1], path: null, wait: R() * 4, heading: 0, spots, speed: 1.5, jitter: 14 });
   });
@@ -12552,8 +12636,8 @@ function spawnNPCs() {
     });
     officeBike = bike; bike.SP = SP; }
   // (v83) văn phòng container trên cầu tàu: workers and engineers standing at the table, talking things over
-  [["can-bo", -24.6, -899.4, Math.PI], ["cn-cang", -22.9, -899.6, Math.PI], ["can-bo-nu", -23.7, -901.6, 0], ["cn-cang-2", -25.6, -900.8, Math.PI / 2], ["can-bo", -21.6, -901, -Math.PI / 2]].forEach(([type, x, z, h]) => {
-    const c = makeCharacter(type); scene.add(c.group); const hh = Math.atan2(-23.6 - x, -900.4 - z); npcs.push({ c, x, z, heading: hh, rest: hh, still: true, talk: true, r: 0, line: () => "" });
+  [["can-bo", -24.6, -899.4, Math.PI], ["cn-cang", -22.9, -899.6, Math.PI], ["can-bo-nu", -23.7, -901.6, 0], ["cn-cang-2", -25.6, -900.8, Math.PI / 2], ["can-bo", -21.6, -901, -Math.PI / 2]].forEach(([type, x, z, h], k) => {
+    const c = type === "can-bo-nu" ? makeCharacter(type) : CREW.make(k + 1, { talk: { role: k, of: 5 } }); scene.add(c.group); const hh = Math.atan2(-23.6 - x, -900.4 - z); npcs.push({ c, x, z, heading: hh, rest: hh, still: true, talk: true, r: 0, line: () => "" });
   });
   // security guard at the office gate: stands still, turns to greet people nearby
   const gc = makeCharacter("bao-ve"); scene.add(gc.group);
@@ -12802,7 +12886,7 @@ function openAbout() {   // (v99) ledat: nội dung Giới thiệu giống màn 
   const W = document.querySelector("#step0"), q = sel => (W.querySelector(sel) || {}).innerHTML || "";
   const logo = W.querySelector(".wlogo");
   showSheet(`<div class="about">${logo ? `<img class="alogo" alt="Logo Cảng Cam Ranh" src="${logo.src}">` : ""}
-    <p class="aintro">Webapp khám phá, tham quan Cảng Cam Ranh với mô hình 3D giúp chúng ta có thể đi đến từng địa điểm, vị trí toàn cảnh Cảng Cam Ranh và xung quanh Cảng, từ Văn phòng làm việc đến hiện trường khai thác nơi cầu cảng.</p><div class="anote"><div class="wh">Lưu ý</div><p>Đây là phiên bản thử nghiệm, còn có nhiều chi tiết chưa chính xác. Rất mong nhận được sự phản hồi và góp ý xây dựng để ứng dụng được hoàn thiện hơn.</p><p>Mọi ý kiến đóng góp xin liên hệ số điện thoại và Zalo <a href="tel:0919123745"><b>0919.123.745</b></a> (Tổ CNTT - Công ty Cổ phần Cảng Cam Ranh).</p></div><p class="note acopy">© 2026 Công ty Cổ phần Cảng Cam Ranh. All rights reserved.<br>Mô hình 3D máy xúc và xe JCB: iGauravRajput / Sketchfab (<a href="https://sketchfab.com/3d-models/lnt-jcb-loader-machine-3d-model-free-71d5a0da0ae341d9a742b76f40590eac" target="_blank" rel="noopener" style="color:inherit">1</a>, <a href="https://sketchfab.com/3d-models/yellow-jcb--backhoe--loader-3d-model-free-8fe80a3e1f964befa47f3e34c77c7902" target="_blank" rel="noopener" style="color:inherit">2</a>), giấy phép <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>, đã chỉnh sửa.</p></div>`);
+    <p class="aintro">Webapp khám phá, tham quan Cảng Cam Ranh với mô hình 3D giúp chúng ta có thể đi đến từng địa điểm, vị trí toàn cảnh Cảng Cam Ranh và xung quanh Cảng, từ Văn phòng làm việc đến hiện trường khai thác nơi cầu cảng.</p><div class="anote"><div class="wh">Lưu ý</div><p>Đây là phiên bản thử nghiệm, còn có nhiều chi tiết chưa chính xác. Rất mong nhận được sự phản hồi và góp ý xây dựng để ứng dụng được hoàn thiện hơn.</p><p>Mọi ý kiến đóng góp xin liên hệ số điện thoại và Zalo <a href="tel:0919123745"><b>0919.123.745</b></a> (Tổ CNTT - Công ty Cổ phần Cảng Cam Ranh).</p></div><p class="note acopy">© 2026 Công ty Cổ phần Cảng Cam Ranh. All rights reserved.<br>Mô hình 3D máy xúc và xe JCB: iGauravRajput / Sketchfab (<a href="https://sketchfab.com/3d-models/lnt-jcb-loader-machine-3d-model-free-71d5a0da0ae341d9a742b76f40590eac" target="_blank" rel="noopener" style="color:inherit">1</a>, <a href="https://sketchfab.com/3d-models/yellow-jcb--backhoe--loader-3d-model-free-8fe80a3e1f964befa47f3e34c77c7902" target="_blank" rel="noopener" style="color:inherit">2</a>), giấy phép <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>, đã chỉnh sửa.<br>Mô hình 3D công nhân: <a href="https://sketchfab.com/3d-models/pete-14cb64770751479094e2ca07fb5e4793" target="_blank" rel="noopener" style="color:inherit">drifter33</a>, <a href="https://sketchfab.com/3d-models/worker-apl-89149ed089da470eb892e1c9100cc780" target="_blank" rel="noopener" style="color:inherit">max_f5_studio</a> / Sketchfab, giấy phép <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>, đã chỉnh sửa.</p></div>`);
 }
 function showSheet(html) { $("sheetBody").innerHTML = html; $("sheet").hidden = false; }
 function hideSheet() { $("sheet").hidden = true; }

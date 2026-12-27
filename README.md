@@ -8,7 +8,7 @@ Webapp khám phá, tham quan Cảng Cam Ranh bằng mô hình 3D: Văn phòng l�
 |---|---|
 | `index.html` | Trang web hoàn chỉnh (đã ghép sẵn từ `src/`). Không sửa tay file này, sửa trong `src/`. |
 | `js/` | Thư viện 3D three.js r128 và bộ đọc mô hình `GLTFLoader.js` |
-| `*.glb` (17 file) | Mô hình chi tiết: xe CR-V, Ranger, Camry, 3 xe máy, 2 máy JCB (xúc đào, xúc lật), biểu trưng 2027, hoa mai/cúc/đào/cát tường, 4 nhân vật |
+| `*.glb` (19 file) | Mô hình chi tiết: xe CR-V, Ranger, Camry, 3 xe máy, 2 máy JCB (xúc đào, xúc lật), biểu trưng 2027, hoa mai/cúc/đào/cát tường, 4 nhân vật, 2 mẫu công nhân |
 | `map3d.jpg` | Ảnh nền bản đồ |
 | `og.jpg`, `favicon.ico`, `icon-192.png`, `apple-touch-icon.png` | Ảnh xem trước khi chia sẻ link và biểu tượng trang |
 | `.htaccess` | Nén và bộ nhớ đệm cho hosting Apache/LiteSpeed (cPanel) |
@@ -65,7 +65,7 @@ Muốn dùng tên miền riêng: trong cùng trang Pages nhập **Custom domain*
 
 **Cách 3 – Tải tay lên hosting (cPanel):** dùng gói `cang-cam-ranh-3d-website.zip`.
 1. cPanel → **File Manager** → mở `public_html` (hoặc thư mục của tên miền phụ). Nếu đang có bản cũ, tải về một bản sao lưu.
-2. **Upload** file zip, bấm chuột phải → **Extract**. Phải có đủ: `index.html`, thư mục `js/`, 17 file `.glb`, `map3d.jpg`, các ảnh biểu tượng và `.htaccess` (File Manager → Settings → tick *Show Hidden Files* để thấy). Sau đó xóa file zip trên hosting.
+2. **Upload** file zip, bấm chuột phải → **Extract**. Phải có đủ: `index.html`, thư mục `js/`, 19 file `.glb`, `map3d.jpg`, các ảnh biểu tượng và `.htaccess` (File Manager → Settings → tick *Show Hidden Files* để thấy). Sau đó xóa file zip trên hosting.
 3. cPanel → **SSL/TLS Status** → **Run AutoSSL**.
 4. Sau khi cài SSL, mở `.htaccess` và bỏ dấu `#` ở 3 dòng chuyển sang https.
 
@@ -81,3 +81,5 @@ Sửa `src/` → `python3 tools/build.py` → tải `index.html` mới lên, kè
 ## Ghi công mô hình 3D
 
 Hai máy JCB (`jcb_xuc.glb`, `jcb_vang.glb`) làm từ mô hình của **iGauravRajput** trên Sketchfab, giấy phép [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), đã giảm nhẹ và tách khớp để cử động: [L&T JCB Loader Machine](https://sketchfab.com/3d-models/lnt-jcb-loader-machine-3d-model-free-71d5a0da0ae341d9a742b76f40590eac), [Yellow JCB Backhoe Loader](https://sketchfab.com/3d-models/yellow-jcb--backhoe--loader-3d-model-free-8fe80a3e1f964befa47f3e34c77c7902). Giấy phép yêu cầu giữ dòng ghi công này.
+
+Hai mẫu công nhân (`cn_pete.glb`, `cn_apl.glb`), giấy phép [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), đã giảm nhẹ, chỉnh màu và gắn khớp xương để cử động: [Pete](https://sketchfab.com/3d-models/pete-14cb64770751479094e2ca07fb5e4793) của **drifter33**, [Worker apl](https://sketchfab.com/3d-models/worker-apl-89149ed089da470eb892e1c9100cc780) của **max_f5_studio** (Sketchfab). Giấy phép yêu cầu giữ dòng ghi công này.
