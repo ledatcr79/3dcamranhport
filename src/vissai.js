@@ -98,9 +98,11 @@ function buildK34Life() {
   const dA = (A.z0 + A.z1) / 2, dV = V.z0 + (V.z1 - V.z0) / V.spans / 2, xA = A.x1, xV = V.x1;
   // parked machines (also obstacles in the shared vehicle list)
   for (const [k, x, z, h] of k34Parked()) {
-    const r = k === "dongfeng" ? VEH.dongfeng() : k === "foton" ? VEH.fotonDump() : k === "mixer" ? VEH.mixer() : k === "forklift" ? VEH.forklift() : VEH.loader();
+    const r = k === "dongfeng" ? VEH.dongfeng() : k === "foton" ? VEH.fotonDump() : k === "mixer" ? VEH.mixer() : k === "forklift" ? VEH.forklift() : VEH.loaderRig();
     if (r.spin) anim.push((t, dt) => r.spin(Math.min(dt || .016, .1) * .35));   // drum keeps turning slowly while it waits
     r.g.position.copy(V3(x, 0, z)); r.g.rotation.y = -h; scene.add(r.g);
+    if (k === "loader") {   // (v262, ledat) ledat's yellow JCB (jcb.js), bucket down; its middle is 1.7 m ahead of the rig's origin
+      r.g.position.copy(V3(x - 1.7 * Math.sin(h), 0, z - 1.7 * Math.cos(h))); r.boom.rotation.x = -.55; r.bucket.rotation.x = .55; r.g.userData.dyn = r.g.userData.onMap = true; JCB.loader(r); }
     vehicles.push({ x, z, heading: h, hl: r.hl || 4.8, hw: k === "forklift" ? 1.25 : 1.3, v: 0, truck: true, parked: true });
   }
   // cement shuttle
