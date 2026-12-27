@@ -55,12 +55,13 @@ git push -u origin main
 **Cách 1 – GitHub Pages (miễn phí):** repo → **Settings → Pages** → Source: *Deploy from a branch*, Branch: `main`, thư mục `/ (root)` → **Save**. Sau 1–2 phút web chạy ở `https://<tai-khoan>.github.io/cang-cam-ranh-3d/`. Repo Private chỉ bật được Pages với gói GitHub trả phí; gói miễn phí cần để Public.
 Muốn dùng tên miền riêng: trong cùng trang Pages nhập **Custom domain** (ví dụ `3d.cangcamranh.com.vn`), rồi ở nơi quản lý tên miền tạo bản ghi **CNAME** trỏ `3d` → `<tai-khoan>.github.io`. Tick **Enforce HTTPS** khi GitHub báo đã sẵn sàng.
 
-**Cách 2 – Tự động từ GitHub lên hosting (khuyên dùng):** file `.github/workflows/deploy.yml` tự đưa web lên hosting mỗi khi nhánh `main` thay đổi. Cài một lần:
-1. Trên hosting, tạo một tài khoản FTP có thư mục gốc là đúng thư mục chứa web (ví dụ thư mục của tên miền phụ). File trùng tên trong thư mục đó, như `index.html` cũ, sẽ bị ghi đè; các file khác giữ nguyên.
-2. Trên GitHub: **Settings → Secrets and variables → Actions → New repository secret**, tạo `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`.
-3. **Actions → Đưa web lên hosting → Run workflow**. Dấu xanh là xong.
+**Cách 2 – Hosting lấy web từ link GitHub (đang dùng):** không cần bước build, `index.html` nằm ngay ở gốc repo.
+1. Trên hosting, mở mục Git (cPanel: **Files → Git Version Control → Create**).
+2. **Clone URL**: `git@github.com:ledatcr79/3dcamranhport.git` nếu repo Private (cần thêm khóa SSH của hosting vào GitHub: repo → **Settings → Deploy keys → Add deploy key**, không tick *Allow write access*), hoặc `https://github.com/ledatcr79/3dcamranhport.git` nếu repo Public.
+3. **Repository Path**: thư mục của web 3D (tên miền phụ), đang trống. Nhánh `main`.
+4. Lần sau cập nhật: mục Git → **Manage → Pull or Deploy → Update from Remote**.
 
-Sau đó chỉ sửa `.htaccess` và các file khác trong repo, không sửa trực tiếp trên hosting.
+`.htaccess` đã chặn người ngoài mở `src/`, `tools/`, `.git`. Không sửa file trực tiếp trên hosting, vì lần cập nhật sau sẽ báo xung đột; hãy sửa trong repo.
 
 **Cách 3 – Tải tay lên hosting (cPanel):** dùng gói `cang-cam-ranh-3d-website.zip`.
 1. cPanel → **File Manager** → mở `public_html` (hoặc thư mục của tên miền phụ). Nếu đang có bản cũ, tải về một bản sao lưu.

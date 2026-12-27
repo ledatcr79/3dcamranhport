@@ -21,8 +21,11 @@
     Header set Cache-Control "no-cache"
   </FilesMatch>
 </IfModule>
-# Không cho liệt kê danh sách file
-Options -Indexes
+# Khi hosting lấy cả repo GitHub về: không cho người ngoài mở mã nguồn và file cấu hình
+<IfModule mod_alias.c>
+  RedirectMatch 404 "/(\.git|\.github|src|tools)(/|$)"
+  RedirectMatch 404 "/(README\.md|netlify\.toml|_headers|\.gitignore|\.nojekyll)$"
+</IfModule>
 # Luôn chuyển sang https (bật sau khi đã cài SSL cho tên miền: bỏ dấu # ở 3 dòng dưới)
 # RewriteEngine On
 # RewriteCond %{HTTPS} off
