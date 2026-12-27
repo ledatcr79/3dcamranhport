@@ -133,7 +133,7 @@ function buildStoneYard() {
       const inner = STONE.heap(9, 4, 1.4, "sand", 41, CHIP); inner.position.set(-2, 0, -2); g.add(inner); }
     conveyor([229, -575], [227, -598], 2.5, 11.5, { truss: GS, leg: GS, rock: CHIP, legStep: 8 });
     // wheel loader pushing chips at the east pile, and a small mobile feeder conveyor at the south end of the big pile
-    { const r = VEH.loaderRig(); r.g.position.copy(V3(184, 0, -596)); r.g.rotation.y = -hd([184, -596], [205, -605]); r.boom.rotation.x = -.3; r.bucket.rotation.x = .3; scene.add(r.g);
+    { const r = VEH.loaderRig(); r.g.position.copy(V3(184, 0, -596)); r.g.rotation.y = -hd([184, -596], [205, -605]); r.boom.rotation.x = -.3; r.bucket.rotation.x = .3; scene.add(r.g); r.g.userData.dyn = r.g.userData.onMap = true; JCB.loader(r);
       anim.push(t => { const u = Math.sin(t * .35); r.g.position.copy(V3(184 + u * 3.2, 0, -596 - u * 1.4)); r.boom.rotation.x = -.3 - .25 * Math.max(0, -u); }); }
     { conveyor([152, -684], [166, -671], 1.3, 6.2, { truss: L(0x8a8f94), leg: L(0x8a8f94), rock: CHIP, legStep: 6 });
       const g = grp(151, -685, hd([152, -684], [166, -671])); B(g, 3, 1.6, 3, L(0x4d5459), 0, 1.6, 0); for (const s of [-1, 1]) { const w = C(g, .5, .5, .4, 0x1b1c1e, s * 1.4, .5, .8, 10); w.rotation.z = Math.PI / 2; } }
@@ -173,14 +173,14 @@ function buildStoneYard() {
   const plen = pts => pts.slice(1).reduce((s, b, i) => s + Math.hypot(b[0] - pts[i][0], b[1] - pts[i][1]), 0);
   // one excavator + one shuttling truck. pile = point to dig at, ex = excavator spot, path = truck route from the loading spot to the unload spot
   const station = (pile, ex, legs, cab, col, ph, lock) => {
-    const E = VEH.excavatorRig(cab === 0xf0c81e ? 0xe9a623 : 0xf2b51d, ph === 4 ? "SANY" : "KOMATSU"); E.g.userData.dyn = true; E.g.position.copy(V3(ex[0], 0, ex[1])); scene.add(E.g); E.ld.material = L(col);   // (v138) detailed rig
-    const toPile = hd(ex, pile); E.g.rotation.y = -toPile;
+    const E = VEH.excavatorRig(cab === 0xf0c81e ? 0xe9a623 : 0xf2b51d, ph === 4 ? "SANY" : "KOMATSU"); E.g.userData.dyn = true; E.g.position.copy(V3(ex[0], 0, ex[1])); scene.add(E.g); E.ld.material = L(col); JCB.excavator(E);   // (v138) detailed rig
+    const toPile = hd(ex, pile); E.g.rotation.y = Math.PI - toPile;   // (v261) the rig's front is +z: it used to stand with its back to the heap and to the truck
     let fill = 0, last = -1, D = null, rel = 1.35;   // no truck: the excavator re-handles the heap (digs and drops beside it)
     if (legs) {
       const V = cab === 0xd8341f ? VEH.dongfeng() : VEH.fotonDump(cab === 0xeeeeea ? 0x2f5fa8 : 0xefefec); V.g.userData.dyn = true; scene.add(V.g);
       const setFill = f => { fill = f; V.load.visible = f > .02; V.load.position.y = -1.35 - (1 - f) * .95; }; setFill(0);
       D = yardTruck({ g: V.g, tub: V.tub, setFill, getFill: () => fill, full: () => fill >= .99, col, legs, lock });
-      const tHead = hd(ex, D.loadAt); rel = Math.atan2(Math.sin(tHead - toPile), Math.cos(tHead - toPile));
+      const tHead = hd(ex, [D.loadAt[0], D.loadAt[1] + 3]);   /* middle of the tub: the truck stands nose south */ rel = Math.atan2(Math.sin(tHead - toPile), Math.cos(tHead - toPile));
     }
     anim.push((t, dt) => {
       // excavator: 10 s cycle dig -> lift -> swing to the truck -> dump -> swing back (it keeps digging while the truck is away)
@@ -198,11 +198,12 @@ function buildStoneYard() {
      hopper / stockpile) and, at the loader, a short reverse up to the excavator. Hóa An trucks take turns at the hopper (one at a time). */
   const HB = hopperBay();
   // Hóa An: excavator at the east face of the big stone pile; the truck stops beside it (drive-through), hauls round to the hopper and reverses in
-  { const La = W(712, 1000);
-    station(W(690, 985), W(703, 990), [
+  { const La = [W(712, 1000)[0] - 3, W(712, 1000)[1]];
+    station([-177, -553], [-163.8, -558.6], [   // (v261) between the toe of the heap and the truck, the bucket reaches both
+    
       { pts: [La, W(713, 1024), W(728, 1033), W(760, 1032), HB.N, HB.M, HB.X], lockIn: true },
       { pts: [HB.X, HB.D], rev: true, end: "tip" },
-      { pts: [HB.D, HB.X, W(768, 1048.5), W(742, 1044), W(729, 1030), W(728, 978), W(720, 966), W(712, 976), La], lockOut: true, end: "load" }],
+      { pts: [HB.D, HB.X, W(768, 1048.5), W(742, 1044), W(729, 1030), W(728, 978), W(720, 966), [La[0], W(712, 976)[1]], La], lockOut: true, end: "load" }],
       0xd8341f, 0x8f8d88, 0, { key: "hopper", at: HB.at, hold: 36, free: 28 }); }
   // Hóa An: second excavator on the dark gravel heap under the stacker gantry: it shapes the heap (no truck — the road is right beside it)
   station(W(805, 965), W(796, 978), null, 0xeeeeea, 0x75736e, 4);

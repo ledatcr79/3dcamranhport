@@ -5634,7 +5634,7 @@ function buildYardLoading() {
     const W = (u, v) => [p.x + U[0] * u + Vv[0] * v * s, p.z + U[1] * u + Vv[1] * v * s];
     const face = phi => { const f = [Math.cos(phi) * U[0] + Math.sin(phi) * Vv[0] * s, Math.cos(phi) * U[1] + Math.sin(phi) * Vv[1] * s]; return Math.atan2(f[0], f[1]); };
     const col = new THREE.Color(p.color).getHex();
-    const kd = STONE.kindOf(col, k), L = mkLoader(); L.g.userData.dyn = true; scene.add(L.g); L.load.material = STONE.flatMat(kd);
+    const kd = STONE.kindOf(col, k), L = mkLoader(); L.g.userData.dyn = true; scene.add(L.g); L.load.material = STONE.flatMat(kd); JCB.loader(L);   // (v261) ledat's JCB
     // dump truck, tub open (no cover), loaded mound grows with each bucket
     const tr = VEH.fotonDump(0xeeeeea); tr.g.userData.dyn = true; scene.add(tr.g); tr.g.traverse(o => { if (o.material && o.material.color && o.material.color.getHex() === 0x4f5560) o.visible = false; }); tr.load.visible = false;
     const mound = STONE.load(2.2, 5.5, 1.75, .7, kd, 80 + k, col); mound.position.set(0, 1.45, 1.6); tr.g.add(mound);   // (v130) the tub fills with real-looking stone
@@ -5642,7 +5642,7 @@ function buildYardLoading() {
     let fill = 0; const setFill = f => { fill = f; mound.visible = f > .02; mound.scale.y = Math.max(.02, f); };
     setFill(.2 * (k % 3));
     const KF = [   // u, v, facing (0 = away from pile, PI = into pile, PI/2 = toward the truck), boom 0..1, bucket tilt, seconds to next
-      [R + 6, 0, Math.PI, 0, 0, 3.2], [R - 1.2, 0, Math.PI, 0, 0, 1.3], [R - 1.2, 0, Math.PI, .2, .65, 1.6], [R + 7, 0, Math.PI, .3, .65, 3.0],
+      [R + 8, 0, Math.PI, 0, 0, 3.2], [R + 3.4, 0, Math.PI, 0, 0, 1.3], [R + 3.4, 0, Math.PI, .2, .65, 1.6], [R + 9, 0, Math.PI, .3, .65, 3.0],
       [R + 11, 1.5, Math.PI * .75, .55, .65, 3.2], [R + 8, 7.0, Math.PI / 2, 1, .65, 1.4], [R + 8, 7.0, Math.PI / 2, 1, -.75, 1.0], [R + 8, 7.0, Math.PI / 2, 1, -.75, 2.8], [R + 11, 1.5, Math.PI * .75, .4, 0, 3.2]];
     const cyc = KF.reduce((a, q) => a + q[5], 0);
     let t0 = -k * 6, phase = "load", pT = 0, loads = 0, last = -1;
@@ -6195,6 +6195,108 @@ function buildTetraYard() {
   for (const [x, z] of [[-179.5, -941.6], [-179.5, -922.2]]) { const c = new THREE.Mesh(new THREE.ConeGeometry(.25, .7, 8), new THREE.MeshLambertMaterial({ color: 0xf06a1a })); c.position.copy(V3(x, .35, z)); g.add(c); }   // traffic cones at the row ends
 }
 
+/* (v261, ledat) Two machines from ledat's 3D models take over the work of the drawn excavators and wheel loaders at the wharf and in the
+   stone / sand yards beside it: jcb_xuc.glb = tracked excavator (L&T / JCB), jcb_vang.glb = yellow JCB backhoe loader.
+   Models by iGauravRajput (Sketchfab), licence CC BY 4.0: keep the credit in "Giới thiệu" and in the README.
+   Each model was one solid piece; mdl-tools/jcb.py cut it into parts, stored relative to their joints in metres, with a near and a far level.
+   The rigs of port.js (VEH.excavatorRig, VEH.loaderRig) still run the show: the yards keep turning their joints, the new parts follow them.
+   They are also the stand-in until the file is in. */
+const JCB = (() => {
+  const FILES = { xuc: "jcb_xuc", vang: "jcb_vang" }, store = {}, all = [];
+  const parse = (key, bin) => new THREE.GLTFLoader().parse(bin, "", gl => {
+    const parts = {}, mats = {};
+    gl.scene.traverse(o => { if (!o.isMesh) return; const [, name, lv] = /^(.+)_([01])$/.exec(o.name) || []; if (!name) return;
+      if (!mats[lv]) { const t = o.material.map; t.encoding = THREE.LinearEncoding; t.anisotropy = 4; mats[lv] = new THREE.MeshPhongMaterial({ map: t, side: THREE.DoubleSide, specular: 0x2a2a26, shininess: 28 }); }
+      (parts[name] = parts[name] || [])[+lv] = { geo: o.geometry, mat: mats[lv] }; });
+    const S = store[key]; S.parts = parts; S.wait.splice(0).forEach(f => f(parts));
+  }, e => console.warn("jcb glb", key, e));
+  const load = key => { const f = FILES[key];
+    const get = (url, type, ok, bad) => { const x = new XMLHttpRequest(); x.open("GET", url); x.responseType = type; x.onload = () => (x.status === 200 || (x.status === 0 && x.response)) ? ok(x.response) : bad(); x.onerror = bad; x.send(); };
+    const run = bin => { try { parse(key, bin); } catch (e) { console.warn("jcb glb", key, e); } };
+    get(f + ".glb?v=261", "arraybuffer", run, () => get(f + "_glb.txt?v=261", "text", t => run(Uint8Array.from(atob(t.trim()), c => c.charCodeAt(0)).buffer), () => console.warn("jcb glb", key, "missing"))); };
+  // ready(parts) runs once, when the camera has come near a machine of this kind and the file is in
+  const want = (key, ready) => { const S = store[key] || (store[key] = { wait: [], asked: false, parts: null }); if (S.parts) ready(S.parts); else S.wait.push(ready); return S; };
+  const wp = new THREE.Vector3();
+
+  /* one machine: hides the drawn rig (everything now inside root), adds the parts, picks the level of detail and calls drive() while in reach */
+  const machine = (key, root, make) => {
+    const old = root.children.slice(), M = { key, root, near: null, on: false }; all.push(M); let drive = null, sets = null;
+    const S = want(key, parts => {
+      const lv = [[], []], node = name => { const n = new THREE.Group(); n.name = "jcb_" + name;
+        for (const k of [0, 1]) { const p = parts[name] && parts[name][k]; if (!p) continue; const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = true; m.receiveShadow = !k; n.add(m); lv[k].push(m); } return n; };
+      drive = make(node, lv); sets = lv; for (const o of old) o.visible = false; M.on = true; });
+    anim.push((t, dt) => { if (!camera) return; root.getWorldPosition(wp); const d = camera.position.distanceTo(wp);
+      if (!S.asked && glbNear(d, 420)) { S.asked = true; load(key); }
+      if (!drive) return;
+      const nr = d < (isTouch ? 38 : 75); if (nr !== M.near) { M.near = nr; sets[0].forEach(m => { m.visible = nr; }); sets[1].forEach(m => { m.visible = !nr; }); }
+      if (d < 600 || !M.driven) { drive(t, dt); M.driven = true; } });
+    return M;
+  };
+
+  /* ---------- tracked excavator. Side-view points of the model [forward, up], in its own units (1 = 8.5 m) ---------- */
+  const X = { S: 8.5, o: [-.157, -.315], boom: [-.12, -.12], arm: [.40, .214], bucket: [.43, -.135], lb: [-.078, -.157], lr: [.063, .178], ab: [.135, .247], ar: [.437, .312], bb: [.474, .166], pin: [.487, -.097], lever: [.426, -.076], ear: [.461, -.165] };
+  const sub = (a, b) => [(a[0] - b[0]) * X.S, (a[1] - b[1]) * X.S], rot = (p, a) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a)];
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1]], angOf = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]), dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const at = (n, p, a) => { n.position.set(0, p[1], p[0]); n.rotation.x = -a; };        // a = angle above "forward"
+  const excavator = E => machine("xuc", E.g, node => {
+    const aB = angOf(X.boom, X.arm), aA = angOf(X.arm, X.bucket), inB = p => rot(sub(p, X.boom), -aB), inA = p => rot(sub(p, X.arm), -aA);
+    const N = {}; for (const k of ["track", "house", "boom", "arm", "bucket", "liftB", "liftR", "armB", "armR", "bkB", "bkR", "lever", "link"]) N[k] = node(k);
+    E.g.add(N.track, N.house); N.house.add(N.boom, N.liftB, N.liftR); N.boom.add(N.arm, N.armB, N.armR); N.arm.add(N.bucket, N.bkB, N.bkR, N.lever, N.link);
+    const foot = sub(X.boom, X.o), LB = sub(X.lb, X.o), lr = inB(X.lr), ab = inB(X.ab), armP = inB(X.arm), arA = inA(X.ar), bb = inA(X.bb), lev = inA(X.lever), bkP = inA(X.bucket), ear0 = rot(sub(X.ear, X.bucket), -aA), pin0 = inA(X.pin);
+    const lLev = dist(lev, pin0), lLink = dist(pin0, inA(X.ear));
+    at(N.boom, foot, 0); at(N.arm, armP, 0); at(N.bucket, bkP, 0);
+    // ram: barrel on a, rod end on b; the rod is drawn out of the barrel (its share of the drawn length grows)
+    const ram = (B, R, a, b, len0, share) => { const w = angOf(a, b), D = dist(a, b); at(B, a, w); at(R, b, w); R.scale.z = Math.max(.04, (D - len0 * share) / (len0 * (1 - share))); };
+    const L1 = dist(X.lb, X.lr) * X.S, L2 = dist(X.ab, X.ar) * X.S, L3 = dist(X.bb, X.pin) * X.S;
+    const ld = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), E.ld.material); ld.scale.set(.5, .3, .42); ld.position.set(0, -.5, .62); N.bucket.add(ld);
+    let last = "";
+    return () => {
+      const bm = -E.boom.rotation.x + .16, ar = -E.arm.rotation.x, bk = -E.bk.rotation.x - .95; ld.visible = E.ld.visible; if (ld.material !== E.ld.material) ld.material = E.ld.material;
+      N.house.rotation.y = E.house.rotation.y;
+      const key = bm.toFixed(4) + ar.toFixed(4) + bk.toFixed(4); if (key === last) return; last = key;
+      N.boom.rotation.x = -bm; N.arm.rotation.x = -ar;
+      ram(N.liftB, N.liftR, LB, add(foot, rot(lr, bm)), L1, .66);
+      ram(N.armB, N.armR, ab, add(armP, rot(arA, ar)), L2, .6);
+      // four-bar linkage of the bucket: ear on the bucket -> pin between link and lever; the bucket stops where the linkage would lock
+      let q = bk, ear, D; for (let k = 0; k < 40; k++) { ear = add(bkP, rot(ear0, q)); D = dist(lev, ear); if (D < (lLev + lLink) * .985 && D > Math.abs(lLink - lLev) * 1.05) break; q += q > 0 ? -.05 : .05; }
+      N.bucket.rotation.x = -q;
+      const c = Math.max(-1, Math.min(1, (lLev * lLev + D * D - lLink * lLink) / (2 * lLev * D))), pin = add(lev, rot([lLev, 0], angOf(lev, ear) + Math.acos(c)));
+      at(N.lever, lev, angOf(lev, pin)); at(N.link, pin, angOf(pin, ear)); ram(N.bkB, N.bkR, bb, pin, L3, .63);
+    };
+  });
+
+  /* ---------- backhoe loader, front = -z, ground y 0. Side-view points [z, y] in model units (1 = 4 m) ---------- */
+  const loader = L => machine("vang", L.g, (node, lv) => {
+    const S = 4, N = {}, g = new THREE.Group(); g.position.z = -1.7; L.g.add(g);
+    const P = { arm: [-.21, -.025], bucket: [-.703, -.397], cyl: [-.215, -.187], pin: [-.435, -.215], wf: [-.43, -.328], wr: [.087, -.295] }, Y0 = -.465;
+    for (const k of ["body", "arm", "bucket", "cyl", "wfL", "wfR", "wrL", "wrR"]) N[k] = node(k);
+    const put = (n, p, q = [0, Y0]) => n.position.set(0, (p[1] - q[1]) * S, (p[0] - q[0]) * S);
+    g.add(N.body, N.arm, N.cyl); N.arm.add(N.bucket); put(N.arm, P.arm); put(N.bucket, P.bucket, P.arm); put(N.cyl, P.cyl);
+    for (const k of ["wfL", "wfR", "wrL", "wrR"]) { put(N[k], P[k.slice(0, 2)]); g.add(N[k]); }
+    // the arms hid open sides of the bonnet: close them with dark side panels; chrome rods come out of the lift rams
+    const pan = new THREE.Shape(); [[-.44, -.055], [-.19, .008], [-.19, -.1], [-.42, -.185]].forEach(([z, y], k) => pan[k ? "lineTo" : "moveTo"](z * S, (y - Y0) * S));
+    const pg = new THREE.ShapeGeometry(pan), pm = new THREE.MeshLambertMaterial({ color: 0x2a2b2d, side: THREE.DoubleSide });
+    for (const s of [-1, 1]) { const m = new THREE.Mesh(pg, pm); m.rotation.y = -Math.PI / 2; m.position.x = s * .118 * S; N.body.add(m); }
+    const rods = [-1, 1].map(s => { const r = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, 1, 8), new THREE.MeshPhongMaterial({ color: 0xc9ccd0, shininess: 80 })); r.position.x = s * .157 * S; N.body.add(r); lv[0].push(r); return r; });
+    const ld = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), L.load.material); ld.scale.set(1.12, .36, .5); ld.position.set(0, .12, -.42); N.bucket.add(ld);
+    const A0 = Math.atan2(P.bucket[1] - P.arm[1], P.arm[0] - P.bucket[0]), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
+    const w0 = Math.atan2(P.pin[1] - P.cyl[1], P.cyl[0] - P.pin[0]), px = (P.arm[0] - P.pin[0]) * S, py = (P.pin[1] - P.arm[1]) * S;      // px forward, py up, from the arm pivot
+    const Cf = -P.cyl[0] * S, Cy = (P.cyl[1] - Y0) * S, Af = -P.arm[0] * S, Ay = (P.arm[1] - Y0) * S;
+    const pos = new THREE.Vector3().copy(L.g.position); let last = 9;
+    return () => {
+      const th = A0 + (L.boom.rotation.x + .55) * 1.23, r = th - A0, tilt = L.boom.rotation.x + L.bucket.rotation.x;    // same lift share as the drawn loader; this arm is shorter, so it swings higher
+      ld.visible = L.load.visible; if (ld.material !== L.load.material) ld.material = L.load.material;
+      N.arm.rotation.x = r; N.bucket.rotation.x = tilt - r;
+      if (Math.abs(r - last) > 1e-4) { last = r; const f = Af + px * Math.cos(r) - py * Math.sin(r), y = Ay + px * Math.sin(r) + py * Math.cos(r), a = Math.atan2(y - Cy, f - Cf);
+        N.cyl.rotation.x = a - w0; const b = [Cf + .8 * Math.cos(a), Cy + .8 * Math.sin(a)], len = Math.hypot(f - b[0], y - b[1]);
+        for (const o of rods) { v.set(0, y - b[1], -(f - b[0])).normalize(); o.quaternion.setFromUnitVectors(up, v); o.scale.y = Math.max(.01, len); o.position.y = (y + b[1]) / 2; o.position.z = -(f + b[0]) / 2; } }
+      const h = L.g.rotation.y, ds = -(L.g.position.x - pos.x) * Math.sin(h) - (L.g.position.z - pos.z) * Math.cos(h); pos.copy(L.g.position);
+      if (Math.abs(ds) < 3) { N.wfL.rotation.x -= ds / .545; N.wfR.rotation.x = N.wfL.rotation.x; N.wrL.rotation.x -= ds / .68; N.wrR.rotation.x = N.wrL.rotation.x; }
+    };
+  });
+  return { excavator, loader, store, load, all };
+})();
+
 /* ============ (v115, ảnh flycam 360 ledat) KHU DĂM GỖ ĐẠI THẮNG: inside the Dacinco yard, west of the port road, entered by the
    dirt road (depot road) opposite the Kiểm Ngư IV road. Layout in DGT (world.js):
    - a huge woodchip heap (tan) filling the middle of the yard, fed by three inclined belt conveyors from the mill;
@@ -6525,7 +6627,7 @@ function buildStoneYard() {
       const inner = STONE.heap(9, 4, 1.4, "sand", 41, CHIP); inner.position.set(-2, 0, -2); g.add(inner); }
     conveyor([229, -575], [227, -598], 2.5, 11.5, { truss: GS, leg: GS, rock: CHIP, legStep: 8 });
     // wheel loader pushing chips at the east pile, and a small mobile feeder conveyor at the south end of the big pile
-    { const r = VEH.loaderRig(); r.g.position.copy(V3(184, 0, -596)); r.g.rotation.y = -hd([184, -596], [205, -605]); r.boom.rotation.x = -.3; r.bucket.rotation.x = .3; scene.add(r.g);
+    { const r = VEH.loaderRig(); r.g.position.copy(V3(184, 0, -596)); r.g.rotation.y = -hd([184, -596], [205, -605]); r.boom.rotation.x = -.3; r.bucket.rotation.x = .3; scene.add(r.g); r.g.userData.dyn = r.g.userData.onMap = true; JCB.loader(r);
       anim.push(t => { const u = Math.sin(t * .35); r.g.position.copy(V3(184 + u * 3.2, 0, -596 - u * 1.4)); r.boom.rotation.x = -.3 - .25 * Math.max(0, -u); }); }
     { conveyor([152, -684], [166, -671], 1.3, 6.2, { truss: L(0x8a8f94), leg: L(0x8a8f94), rock: CHIP, legStep: 6 });
       const g = grp(151, -685, hd([152, -684], [166, -671])); B(g, 3, 1.6, 3, L(0x4d5459), 0, 1.6, 0); for (const s of [-1, 1]) { const w = C(g, .5, .5, .4, 0x1b1c1e, s * 1.4, .5, .8, 10); w.rotation.z = Math.PI / 2; } }
@@ -6565,14 +6667,14 @@ function buildStoneYard() {
   const plen = pts => pts.slice(1).reduce((s, b, i) => s + Math.hypot(b[0] - pts[i][0], b[1] - pts[i][1]), 0);
   // one excavator + one shuttling truck. pile = point to dig at, ex = excavator spot, path = truck route from the loading spot to the unload spot
   const station = (pile, ex, legs, cab, col, ph, lock) => {
-    const E = VEH.excavatorRig(cab === 0xf0c81e ? 0xe9a623 : 0xf2b51d, ph === 4 ? "SANY" : "KOMATSU"); E.g.userData.dyn = true; E.g.position.copy(V3(ex[0], 0, ex[1])); scene.add(E.g); E.ld.material = L(col);   // (v138) detailed rig
-    const toPile = hd(ex, pile); E.g.rotation.y = -toPile;
+    const E = VEH.excavatorRig(cab === 0xf0c81e ? 0xe9a623 : 0xf2b51d, ph === 4 ? "SANY" : "KOMATSU"); E.g.userData.dyn = true; E.g.position.copy(V3(ex[0], 0, ex[1])); scene.add(E.g); E.ld.material = L(col); JCB.excavator(E);   // (v138) detailed rig
+    const toPile = hd(ex, pile); E.g.rotation.y = Math.PI - toPile;   // (v261) the rig's front is +z: it used to stand with its back to the heap and to the truck
     let fill = 0, last = -1, D = null, rel = 1.35;   // no truck: the excavator re-handles the heap (digs and drops beside it)
     if (legs) {
       const V = cab === 0xd8341f ? VEH.dongfeng() : VEH.fotonDump(cab === 0xeeeeea ? 0x2f5fa8 : 0xefefec); V.g.userData.dyn = true; scene.add(V.g);
       const setFill = f => { fill = f; V.load.visible = f > .02; V.load.position.y = -1.35 - (1 - f) * .95; }; setFill(0);
       D = yardTruck({ g: V.g, tub: V.tub, setFill, getFill: () => fill, full: () => fill >= .99, col, legs, lock });
-      const tHead = hd(ex, D.loadAt); rel = Math.atan2(Math.sin(tHead - toPile), Math.cos(tHead - toPile));
+      const tHead = hd(ex, [D.loadAt[0], D.loadAt[1] + 3]);   /* middle of the tub: the truck stands nose south */ rel = Math.atan2(Math.sin(tHead - toPile), Math.cos(tHead - toPile));
     }
     anim.push((t, dt) => {
       // excavator: 10 s cycle dig -> lift -> swing to the truck -> dump -> swing back (it keeps digging while the truck is away)
@@ -6590,11 +6692,12 @@ function buildStoneYard() {
      hopper / stockpile) and, at the loader, a short reverse up to the excavator. Hóa An trucks take turns at the hopper (one at a time). */
   const HB = hopperBay();
   // Hóa An: excavator at the east face of the big stone pile; the truck stops beside it (drive-through), hauls round to the hopper and reverses in
-  { const La = W(712, 1000);
-    station(W(690, 985), W(703, 990), [
+  { const La = [W(712, 1000)[0] - 3, W(712, 1000)[1]];
+    station([-177, -553], [-163.8, -558.6], [   // (v261) between the toe of the heap and the truck, the bucket reaches both
+    
       { pts: [La, W(713, 1024), W(728, 1033), W(760, 1032), HB.N, HB.M, HB.X], lockIn: true },
       { pts: [HB.X, HB.D], rev: true, end: "tip" },
-      { pts: [HB.D, HB.X, W(768, 1048.5), W(742, 1044), W(729, 1030), W(728, 978), W(720, 966), W(712, 976), La], lockOut: true, end: "load" }],
+      { pts: [HB.D, HB.X, W(768, 1048.5), W(742, 1044), W(729, 1030), W(728, 978), W(720, 966), [La[0], W(712, 976)[1]], La], lockOut: true, end: "load" }],
       0xd8341f, 0x8f8d88, 0, { key: "hopper", at: HB.at, hold: 36, free: 28 }); }
   // Hóa An: second excavator on the dark gravel heap under the stacker gantry: it shapes the heap (no truck — the road is right beside it)
   station(W(805, 965), W(796, 978), null, 0xeeeeea, 0x75736e, 4);
@@ -12697,7 +12800,7 @@ function openAbout() {   // (v99) ledat: nội dung Giới thiệu giống màn 
   const W = document.querySelector("#step0"), q = sel => (W.querySelector(sel) || {}).innerHTML || "";
   const logo = W.querySelector(".wlogo");
   showSheet(`<div class="about">${logo ? `<img class="alogo" alt="Logo Cảng Cam Ranh" src="${logo.src}">` : ""}
-    <p class="aintro">Webapp khám phá, tham quan Cảng Cam Ranh với mô hình 3D giúp chúng ta có thể đi đến từng địa điểm, vị trí toàn cảnh Cảng Cam Ranh và xung quanh Cảng, từ Văn phòng làm việc đến hiện trường khai thác nơi cầu cảng.</p><div class="anote"><div class="wh">Lưu ý</div><p>Đây là phiên bản thử nghiệm, còn có nhiều chi tiết chưa chính xác. Rất mong nhận được sự phản hồi và góp ý xây dựng để ứng dụng được hoàn thiện hơn.</p><p>Mọi ý kiến đóng góp xin liên hệ số điện thoại và Zalo <a href="tel:0919123745"><b>0919.123.745</b></a> (Tổ CNTT - Công ty Cổ phần Cảng Cam Ranh).</p></div><p class="note acopy">© 2026 Công ty Cổ phần Cảng Cam Ranh. All rights reserved.</p></div>`);
+    <p class="aintro">Webapp khám phá, tham quan Cảng Cam Ranh với mô hình 3D giúp chúng ta có thể đi đến từng địa điểm, vị trí toàn cảnh Cảng Cam Ranh và xung quanh Cảng, từ Văn phòng làm việc đến hiện trường khai thác nơi cầu cảng.</p><div class="anote"><div class="wh">Lưu ý</div><p>Đây là phiên bản thử nghiệm, còn có nhiều chi tiết chưa chính xác. Rất mong nhận được sự phản hồi và góp ý xây dựng để ứng dụng được hoàn thiện hơn.</p><p>Mọi ý kiến đóng góp xin liên hệ số điện thoại và Zalo <a href="tel:0919123745"><b>0919.123.745</b></a> (Tổ CNTT - Công ty Cổ phần Cảng Cam Ranh).</p></div><p class="note acopy">© 2026 Công ty Cổ phần Cảng Cam Ranh. All rights reserved.<br>Mô hình 3D máy xúc và xe JCB: iGauravRajput / Sketchfab (<a href="https://sketchfab.com/3d-models/lnt-jcb-loader-machine-3d-model-free-71d5a0da0ae341d9a742b76f40590eac" target="_blank" rel="noopener" style="color:inherit">1</a>, <a href="https://sketchfab.com/3d-models/yellow-jcb--backhoe--loader-3d-model-free-8fe80a3e1f964befa47f3e34c77c7902" target="_blank" rel="noopener" style="color:inherit">2</a>), giấy phép <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>, đã chỉnh sửa.</p></div>`);
 }
 function showSheet(html) { $("sheetBody").innerHTML = html; $("sheet").hidden = false; }
 function hideSheet() { $("sheet").hidden = true; }

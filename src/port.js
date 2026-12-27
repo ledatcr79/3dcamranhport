@@ -1412,7 +1412,7 @@ function buildYardLoading() {
     const W = (u, v) => [p.x + U[0] * u + Vv[0] * v * s, p.z + U[1] * u + Vv[1] * v * s];
     const face = phi => { const f = [Math.cos(phi) * U[0] + Math.sin(phi) * Vv[0] * s, Math.cos(phi) * U[1] + Math.sin(phi) * Vv[1] * s]; return Math.atan2(f[0], f[1]); };
     const col = new THREE.Color(p.color).getHex();
-    const kd = STONE.kindOf(col, k), L = mkLoader(); L.g.userData.dyn = true; scene.add(L.g); L.load.material = STONE.flatMat(kd);
+    const kd = STONE.kindOf(col, k), L = mkLoader(); L.g.userData.dyn = true; scene.add(L.g); L.load.material = STONE.flatMat(kd); JCB.loader(L);   // (v261) ledat's JCB
     // dump truck, tub open (no cover), loaded mound grows with each bucket
     const tr = VEH.fotonDump(0xeeeeea); tr.g.userData.dyn = true; scene.add(tr.g); tr.g.traverse(o => { if (o.material && o.material.color && o.material.color.getHex() === 0x4f5560) o.visible = false; }); tr.load.visible = false;
     const mound = STONE.load(2.2, 5.5, 1.75, .7, kd, 80 + k, col); mound.position.set(0, 1.45, 1.6); tr.g.add(mound);   // (v130) the tub fills with real-looking stone
@@ -1420,7 +1420,7 @@ function buildYardLoading() {
     let fill = 0; const setFill = f => { fill = f; mound.visible = f > .02; mound.scale.y = Math.max(.02, f); };
     setFill(.2 * (k % 3));
     const KF = [   // u, v, facing (0 = away from pile, PI = into pile, PI/2 = toward the truck), boom 0..1, bucket tilt, seconds to next
-      [R + 6, 0, Math.PI, 0, 0, 3.2], [R - 1.2, 0, Math.PI, 0, 0, 1.3], [R - 1.2, 0, Math.PI, .2, .65, 1.6], [R + 7, 0, Math.PI, .3, .65, 3.0],
+      [R + 8, 0, Math.PI, 0, 0, 3.2], [R + 3.4, 0, Math.PI, 0, 0, 1.3], [R + 3.4, 0, Math.PI, .2, .65, 1.6], [R + 9, 0, Math.PI, .3, .65, 3.0],
       [R + 11, 1.5, Math.PI * .75, .55, .65, 3.2], [R + 8, 7.0, Math.PI / 2, 1, .65, 1.4], [R + 8, 7.0, Math.PI / 2, 1, -.75, 1.0], [R + 8, 7.0, Math.PI / 2, 1, -.75, 2.8], [R + 11, 1.5, Math.PI * .75, .4, 0, 3.2]];
     const cyc = KF.reduce((a, q) => a + q[5], 0);
     let t0 = -k * 6, phase = "load", pT = 0, loads = 0, last = -1;
