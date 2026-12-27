@@ -1,0 +1,14 @@
+# Netlify: cache rules (Cảng Cam Ranh 3D)
+# index.html luôn được kiểm tra bản mới, để mỗi lần cập nhật hiện ngay, không cần xóa cache trình duyệt
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+# thư viện 3D và mô hình xe: giữ 30 ngày (tên file đi kèm ?v=phiên bản khi thay đổi)
+/js/*
+  Cache-Control: public, max-age=2592000
+/*.glb
+  Cache-Control: public, max-age=2592000
+  Content-Type: model/gltf-binary
+/*.jpg
+  Cache-Control: public, max-age=2592000
