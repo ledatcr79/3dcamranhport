@@ -2,8 +2,8 @@
    from ledat's Blender files (khach_dennis_glb.txt / khach_mei_glb.txt = base64 of the glb). (v252) The scans got a small skeleton
    (rig.py: root, chest, head, jaw, and the free left arm = arm, fore, hand; Dennis's sleeve was cut loose from the jacket), so they talk with gestures, see visitorTalk().
    Position = OFF(a, i): a metres along the office fence from the gate, i metres inward; last number = turn in radians from facing the road (Dennis's head is already turned to his right). */
-/* (v254, ledat) beside the biểu trưng under the LED screen (before: OFF(-1.35, 17), OFF(-.2, 17)) */
-const VISITORS = [["khach_dennis", 4.3, 23.6, -1.05], ["khach_mei", 5.45, 23.6, 1.45]];
+/* (v264, ledat) before the lobby, beside the biểu trưng (v254-v263: under the LED screen, OFF(4.3 / 5.45, 23.6)) */
+const VISITORS = [["khach_dennis", -16.35, 17.3, -1.05], ["khach_mei", -15.2, 17.3, 1.45]];
 /* (v252, ledat) the two take turns of 6.5 s: the speaker moves the mouth, the head and the free arm, the other one listens, nods and shifts a little.
    T: seconds (shared clock), r: 0 Dennis, 1 Mei; all angles in degrees in model axes (+z = front, +x = the free left arm's side). */
 function visitorTalk(B, T, r) {

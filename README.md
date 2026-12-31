@@ -8,7 +8,7 @@ Webapp khám phá, tham quan Cảng Cam Ranh bằng mô hình 3D: Văn phòng l�
 |---|---|
 | `index.html` | Trang web hoàn chỉnh (đã ghép sẵn từ `src/`). Không sửa tay file này, sửa trong `src/`. |
 | `js/` | Thư viện 3D three.js r128 và bộ đọc mô hình `GLTFLoader.js` |
-| `*.glb` (19 file) | Mô hình chi tiết: xe CR-V, Ranger, Camry, 3 xe máy, 2 máy JCB (xúc đào, xúc lật), biểu trưng 2027, hoa mai/cúc/đào/cát tường, 4 nhân vật, 2 mẫu công nhân |
+| `*.glb` (19 file) | Mô hình chi tiết: xe CR-V, Ranger, Camry, 3 xe máy, 2 máy JCB (xúc đào, xúc lật), biểu trưng 35 năm - Tết 2027, hoa mai/cúc/đào/cát tường, 4 nhân vật, 2 mẫu công nhân |
 | `map3d.jpg` | Ảnh nền bản đồ |
 | `og.jpg`, `favicon.ico`, `icon-192.png`, `apple-touch-icon.png` | Ảnh xem trước khi chia sẻ link và biểu tượng trang |
 | `.htaccess` | Nén và bộ nhớ đệm cho hosting Apache/LiteSpeed (cPanel) |
@@ -70,7 +70,7 @@ Muốn dùng tên miền riêng: trong cùng trang Pages nhập **Custom domain*
 4. Sau khi cài SSL, mở `.htaccess` và bỏ dấu `#` ở 3 dòng chuyển sang https.
 
 ## Kiểm tra sau khi lên web
-- Mở trang bằng máy tính và điện thoại, vào điểm **Văn phòng làm việc**: phải thấy 3 xe, biểu trưng 2027, hoa và 4 nhân vật. Nếu thiếu, thường là chưa tải đủ file `.glb`.
+- Mở trang bằng máy tính và điện thoại, vào điểm **Văn phòng làm việc**: phải thấy 3 xe, biểu trưng 35 năm - Tết 2027, hoa và 4 nhân vật. Nếu thiếu, thường là chưa tải đủ file `.glb`.
 - Ảnh xem trước khi gửi link qua Zalo/Facebook cần địa chỉ đầy đủ: trong `src/site-head.html` và `index.html`, đổi `content="og.jpg"` thành `content="https://<ten-mien>/og.jpg"`.
 
 ## Cập nhật về sau

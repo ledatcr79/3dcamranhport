@@ -90,17 +90,17 @@ function buildNTKCars() {
 
 
 /* (v213, ledat) Honda CR-V 79A-286.65 (Blender model, crv_glb.txt = base64 of the glb): drives in from Nguyễn Trọng Kỷ through the office gate, parks nose-in
-   on the right of the forecourt in one row with the Ranger and the Camry (v254, ledat; before: under the LED screen, OFF(9.8, 25.6)), stays while "at work",
+   under the tree beside the LED screen, between the Ranger and the Camry (v264, ledat; v254-v263: right of the forecourt, OFF(-21.9, 15.3)), stays while "at work",
    backs out, turns and drives off down NTK. Shares the one-car driveway lock with the other office cars. */
 function buildCRV79A() {
   const ntk = SITE.ntk.slice(0, -1), U = SITE.officeU, Nn = SITE.officeN, G = SITE.officeGate;
   const aOf = p => (p[0] - G[0]) * U[0] + (p[1] - G[1]) * U[1], iOf = p => (p[0] - G[0]) * Nn[0] + (p[1] - G[1]) * Nn[1];
   let ic = -8, best = 1e9; for (let i = 0; i < ntk.length - 1; i++) for (let t = 0; t <= 1; t += .02) { const a = ntk[i], b = ntk[i + 1], q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], e = Math.abs(aOf(q)); if (e < best) { best = e; ic = iOf(q); } }
   const inLane = offsetLine(ntk, 2.8).filter(p => aOf(p) < -30), outLane = offsetLine(ntk.slice().reverse(), 2.8).filter(p => aOf(p) < -30);
-  const BA = -21.9, BI = 15.3;   // bay: third in the row, on the road side of the Ranger
-  const pin = smoothPath(inLane.concat([OFF(-20, ic + 2.8), OFF(4, ic + 2.8), OFF(12.2, -3), OFF(13.15, 1.5), OFF(11.6, 7), OFF(6, 10.8), OFF(-4, 12), OFF(-12, 13.1), OFF(-17, 14.7), OFF(BA + 2.5, BI), OFF(BA, BI)]), 4);
-  const prev = smoothPath([OFF(-11.6, 20), OFF(-11.6, 18.9), OFF(-12.9, 16.4), OFF(-15.8, BI), OFF(-18.4, BI), OFF(BA, BI)], 3);   // backed along from its end (the bay) to its start
-  const pout = smoothPath([OFF(-11.6, 20), OFF(-11.6, 18.6), OFF(-10.1, 15.4), OFF(-6.6, 13.9), OFF(2, 12.8), OFF(9, 10.6), OFF(13, 6), OFF(14.2, 2), OFF(14.2, -2), OFF(8, ic - 2.8), OFF(-20, ic - 2.8)].concat(outLane), 5);
+  const BA = 9.42, BI = 26.4;   // bay: middle of the row under the tree by the LED screen
+  const pin = smoothPath(inLane.concat([OFF(-20, ic + 2.8), OFF(4, ic + 2.8), OFF(12.2, -3), OFF(13.15, 1.5), OFF(12.6, 8), OFF(10.6, 14.5), OFF(BA, 20), OFF(BA, 23), OFF(BA, BI)]), 4);
+  const prev = smoothPath([OFF(3, 15.4), OFF(4.2, 15.4), OFF(7.6, 17), OFF(BA, 20.4), OFF(BA, 23), OFF(BA, BI)], 3);   // backed along from its end (the bay) to its start
+  const pout = smoothPath([OFF(3, 15.4), OFF(5, 15.4), OFF(9, 14.2), OFF(12.6, 10), OFF(13.8, 5), OFF(14.2, 2), OFF(14.2, -2), OFF(8, ic - 2.8), OFF(-20, ic - 2.8)].concat(outLane), 5);
   const g = new THREE.Group(); g.visible = false; g.userData.dyn = true; scene.add(g);
   const fb = CARS.sedan(0xf2f2f0, { suv: true }); g.add(fb);   // stand-in until the glb is in
   const wheels = [], mats = [];

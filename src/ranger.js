@@ -29,8 +29,9 @@ function buildRanger79C() {
   const goL = offsetLine(ROUTE, LN), backL = offsetLine(ROUTE.slice().reverse(), LN);
   const go = goL.slice(near(goL, OFF(34, ic + LN)) + 1), back = backL.slice(0, near(backL, OFF(34, ic - LN)));
   // office forecourt: in through the gate, a loop on the left of the yard, park nose to the gate; leave straight out to the right
-  const officeIn = [OFF(34, ic - LN), OFF(20, ic - LN), OFF(13, -3), OFF(12.6, 2), OFF(10, 8.2), OFF(2, 11), OFF(-10, 11), OFF(-20, 11), OFF(-25, 12), OFF(-28.3, 14), OFF(-29.2, 16.6), OFF(-27.7, 18.4), OFF(-25.6, 18.7), OFF(-23.5, 18.7)];   // (v254) turns inside the tree at along -31.6   // (v245) bays on the right of the forecourt: the lobby and its steps are at along -9
-  const officeOut = [OFF(-23.5, 18.7), OFF(-18.8, 18.2), OFF(-15, 16.2), OFF(-9, 14.3), OFF(2, 13), OFF(9, 10), OFF(12.6, 3), OFF(13.2, -1), OFF(17, ic + LN), OFF(30, ic + LN)];
+  const officeIn = [OFF(34, ic - LN), OFF(20, ic - LN), OFF(13, -3), OFF(12.6, 2), OFF(12, 8), OFF(9, 14.5), OFF(7.1, 20.2), OFF(7.1, 23), OFF(7.1, 25.6)];   // (v254) turns inside the tree at along -31.6   // (v245) bays on the right of the forecourt: the lobby and its steps are at along -9
+  const pRev = smoothPath([OFF(2, 15.2), OFF(3, 15.2), OFF(5.6, 16.8), OFF(7.1, 20), OFF(7.1, 23), OFF(7.1, 25.6)], 3);   // (v264, ledat) bay under the tree by the LED screen, nose in; backed along from its end (the bay) to its start
+  const officeOut = [OFF(2, 15.2), OFF(4.5, 15.2), OFF(8.8, 13.9), OFF(12.2, 9.8), OFF(13.2, 4), OFF(13.2, -1), OFF(17, ic + LN), OFF(30, ic + LN)];
   // wharf: down the approach (southbound lane), left across under the conveyor, east, U-turn, park beside Chòi Taluy nose west; leave round the motorbikes
   const TA = [-45, -899.2];
   const wharfIn = [[-83.2, -899], [-82.2, -908.5], [-77, -914], [-46, -914], [-38, -911.5], [-36, -904], [-40, -899.3], TA];   // crosses under the conveyor gallery between its trestles (z -902 / -929)
@@ -79,14 +80,16 @@ function buildRanger79C() {
   const veh = { x: 0, z: 0, heading: 0, hl: 2.7, hw: 1, v: 0, hidden: false }; vehicles.push(veh);
   const WB = 3.27, drv = trafficCar(g, veh, WB), lot = window.OFFICE_LOT || { owner: null };
   const PARK_WHARF = 1800, PARK_OFFICE = 300;
-  const V = { st: "office", t0: 12, s: 0, v: 0 }; window.RANGER79C = { V, veh, g, pTo, pBack };
-  drv.place(pTo, 0);
+  const V = { st: "office", t0: 12, s: 0, v: 0 }; window.RANGER79C = { V, veh, g, pTo, pBack, pRev };
+  drv.place(pRev, pRev.total);
   let spin = 0; const roll = ds => { spin -= ds / .38; for (const w of wheels) w.rotation.z = spin; };
   anim.push((t, dt) => {
     dt = Math.min(dt || .016, .1);
     if (V.st === "office" || V.st === "wharf") { veh.v = 0;
-      if (V.st === "office" && t > V.t0 && lot.owner && lot.owner !== V) V.t0 = t + 5;
-      if (t > V.t0) { if (V.st === "office") lot.owner = V; V.st = V.st === "office" ? "to" : "back"; V.s = 0; V.v = 0; } return; }
+      if (V.st === "office" && t > V.t0 && ((lot.owner && lot.owner !== V) || window.BIKE_YARD)) V.t0 = t + 5;
+      if (t > V.t0) { if (V.st === "office") lot.owner = V; V.st = V.st === "office" ? "rev" : "back"; V.s = V.st === "rev" ? pRev.total : 0; V.v = 0; } return; }
+    if (V.st === "rev") { V.v += clamp(Math.min(1.4, .3 + (pRev.total - V.s) * .5, .2 + V.s * .5) - V.v, -3 * dt, 1.1 * dt); V.s -= V.v * dt; roll(-V.v * dt);   // (v264) backs out of the bay, then drives off
+      if (V.s <= 0) { V.s = 0; V.v = 0; V.st = "to"; } drv.place(pRev, V.s); veh.v = V.v; return; }
     const P = V.st === "to" ? pTo : pBack, q = P.at(V.s), ii = iOf(q), aa = aOf(q), left = P.total - V.s;
     const inside = ii > -1 && aa > -40 && aa < 40, atGate = aa > -2 && aa < 28 && ii > -9 && ii < 9, deck = q[1] < -893;
     let want = Math.min(atGate ? 2.2 : inside ? 3.8 : deck ? 4.5 : 11, P.bendSpeed(V.s, 22, inside ? 3.8 : 11), .4 + left * .5, .8 + V.s * .5);

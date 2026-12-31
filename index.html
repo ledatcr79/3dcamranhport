@@ -864,7 +864,7 @@ function buildWorld() {
   fp(0, 2.5, 10.6, 5);                                // gatehouse at the road (bảng hiệu Công ty CP Cảng Cam Ranh)
   // sân sau (office.js buildOfficeRear): banyan planters, carport posts lines, pickleball court sides, shed and house at the back
   { const ob = (a, i, w, d, h = 2) => { const c = OFF(a, i); rbox(c[0], c[1], w, d, 0, h, rot, "#ccc", { hide: true }); };
-    ob(9.6, 29.9, 5.9, 1.3, 2.6); ob(13.5, 29.5, 2, 2, 2); ob(6.3, 28.1, 2.4, 1.6, 2); ob(14.4, 27.2, 3.8, 3.8, .6); ob(3, 29, 6, 3.8, .6); ob(-3.1, 24.5, 1.1, 2, .6); ob(-9.1, 25.7, 1.3, 1.3, 2.6);   /* (v248) biểu trưng Tết 2027 before the lobby + the mai and chrysanthemum pots on both sides */
+    ob(-9.1, 18.2, 12.8, 2.6, 2.6); ob(14.4, 27.2, 3.8, 3.8, .6); ob(3, 29, 6, 3.8, .6); ob(-3.1, 24.5, 1.1, 2, .6); ob(-9.1, 25.7, 1.3, 1.3, 2.6);   /* (v264) biểu trưng before the lobby + the mai and chrysanthemum pots on both sides */
     ob(-25, 52, 10, 6, 8); ob(-22.6, 56, 3.4, 2.4); ob(-10.5, 53, 19, 6.2, 8); ob(5, 52.5, 12, 6, 8); ob(2, 57, 4.8, 2.6); ob(5.4, 56, 1.8, 1.4);   /* (v73) mặt sau tòa nhà */
     ob(-17.6, 68.6, 4.6, 4.6); ob(-3.6, 68.6, 4.6, 4.6); ob(-32.6, 78.2, 7.4, 30.4, 3.5);   /* (v202) cụm sân sau dời 6.6 m sát tường rào */ ob(PB.a, PB.i - PB.d / 2, PB.w, .4); ob(PB.a, PB.i + PB.d / 2, PB.w, .4); ob(PB.a - PB.w / 2, PB.i, .4, PB.d); ob(PB.a + PB.w / 2, (PB.i - PB.d / 2 + PB.sideDoor - .7) / 2, .4, PB.sideDoor - .7 - (PB.i - PB.d / 2)); ob(PB.a + PB.w / 2, (PB.sideDoor + .7 + PB.i + PB.d / 2) / 2, .4, PB.i + PB.d / 2 - PB.sideDoor - .7); ob(PB.store.a, PB.store.i, PB.store.w, PB.store.d, 3); for (const [a, i, s] of PB.trees) ob(a, i, 2 * s, 2 * s, 6); ob(-30, 180, 14, 9); ob((PB.old.a0 + PB.old.a1) / 2, (PB.old.i0 + PB.old.i1) / 2, PB.old.a1 - PB.old.a0, PB.old.i1 - PB.old.i0, 8); ob(12, 156, 3, 4); ob(7.5, 173, 11, 22, 8); ob(-60, 106, 26, 36, 6); ob(-13, 104.3, 47, .3, 2.2); ob(39, 140, 18, 26, 6); ob(28.5, 136, 4, 32, 2.4); ob(-37, 148, 2.5, 2.5, 6); for (let r = 0; r < 6; r++) ob(-34 - r * 3.2, 168.2, 1.2, 39); ob(20.35, 133.6, 2.7, 12); ob(20.1, 114, 4, 2.8, 3); 
     for (const [a, i] of [[-17.6, 68.8], [-20.4, 69], [-4.6, 68.8], [-7.4, 68.8]]) ob(-16.6 - a, i, 1.9, 4.6); for (const a of [1.6, -1.6, -4.8, -11.2, -14.4, -17.6]) ob(-16.6 - a, 100.4, 1.9, 4.6); for (const a of [-0.8, -5.6, -10.4, -15.2]) ob(-16.6 - a, 94.2, 1.9, 4.6); for (const a of [1.6, -1.6, -8, -11.2, -14.4, -17.6]) ob(-16.6 - a, 88.0, 1.9, 4.6); ob(-28.1, 103.8, 16, .3); ob(-20.3, 99.2, .3, 9);   /* (v200, ảnh Google Map) nhà xe pin mặt trời 2 gian sát tường gara, mái xanh lùi ra sau */ ob(22.7, 118, 1, 126); }
@@ -10620,17 +10620,17 @@ function buildNTKCars() {
 
 
 /* (v213, ledat) Honda CR-V 79A-286.65 (Blender model, crv_glb.txt = base64 of the glb): drives in from Nguyễn Trọng Kỷ through the office gate, parks nose-in
-   on the right of the forecourt in one row with the Ranger and the Camry (v254, ledat; before: under the LED screen, OFF(9.8, 25.6)), stays while "at work",
+   under the tree beside the LED screen, between the Ranger and the Camry (v264, ledat; v254-v263: right of the forecourt, OFF(-21.9, 15.3)), stays while "at work",
    backs out, turns and drives off down NTK. Shares the one-car driveway lock with the other office cars. */
 function buildCRV79A() {
   const ntk = SITE.ntk.slice(0, -1), U = SITE.officeU, Nn = SITE.officeN, G = SITE.officeGate;
   const aOf = p => (p[0] - G[0]) * U[0] + (p[1] - G[1]) * U[1], iOf = p => (p[0] - G[0]) * Nn[0] + (p[1] - G[1]) * Nn[1];
   let ic = -8, best = 1e9; for (let i = 0; i < ntk.length - 1; i++) for (let t = 0; t <= 1; t += .02) { const a = ntk[i], b = ntk[i + 1], q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], e = Math.abs(aOf(q)); if (e < best) { best = e; ic = iOf(q); } }
   const inLane = offsetLine(ntk, 2.8).filter(p => aOf(p) < -30), outLane = offsetLine(ntk.slice().reverse(), 2.8).filter(p => aOf(p) < -30);
-  const BA = -21.9, BI = 15.3;   // bay: third in the row, on the road side of the Ranger
-  const pin = smoothPath(inLane.concat([OFF(-20, ic + 2.8), OFF(4, ic + 2.8), OFF(12.2, -3), OFF(13.15, 1.5), OFF(11.6, 7), OFF(6, 10.8), OFF(-4, 12), OFF(-12, 13.1), OFF(-17, 14.7), OFF(BA + 2.5, BI), OFF(BA, BI)]), 4);
-  const prev = smoothPath([OFF(-11.6, 20), OFF(-11.6, 18.9), OFF(-12.9, 16.4), OFF(-15.8, BI), OFF(-18.4, BI), OFF(BA, BI)], 3);   // backed along from its end (the bay) to its start
-  const pout = smoothPath([OFF(-11.6, 20), OFF(-11.6, 18.6), OFF(-10.1, 15.4), OFF(-6.6, 13.9), OFF(2, 12.8), OFF(9, 10.6), OFF(13, 6), OFF(14.2, 2), OFF(14.2, -2), OFF(8, ic - 2.8), OFF(-20, ic - 2.8)].concat(outLane), 5);
+  const BA = 9.42, BI = 26.4;   // bay: middle of the row under the tree by the LED screen
+  const pin = smoothPath(inLane.concat([OFF(-20, ic + 2.8), OFF(4, ic + 2.8), OFF(12.2, -3), OFF(13.15, 1.5), OFF(12.6, 8), OFF(10.6, 14.5), OFF(BA, 20), OFF(BA, 23), OFF(BA, BI)]), 4);
+  const prev = smoothPath([OFF(3, 15.4), OFF(4.2, 15.4), OFF(7.6, 17), OFF(BA, 20.4), OFF(BA, 23), OFF(BA, BI)], 3);   // backed along from its end (the bay) to its start
+  const pout = smoothPath([OFF(3, 15.4), OFF(5, 15.4), OFF(9, 14.2), OFF(12.6, 10), OFF(13.8, 5), OFF(14.2, 2), OFF(14.2, -2), OFF(8, ic - 2.8), OFF(-20, ic - 2.8)].concat(outLane), 5);
   const g = new THREE.Group(); g.visible = false; g.userData.dyn = true; scene.add(g);
   const fb = CARS.sedan(0xf2f2f0, { suv: true }); g.add(fb);   // stand-in until the glb is in
   const wheels = [], mats = [];
@@ -10779,8 +10779,9 @@ function buildRanger79C() {
   const goL = offsetLine(ROUTE, LN), backL = offsetLine(ROUTE.slice().reverse(), LN);
   const go = goL.slice(near(goL, OFF(34, ic + LN)) + 1), back = backL.slice(0, near(backL, OFF(34, ic - LN)));
   // office forecourt: in through the gate, a loop on the left of the yard, park nose to the gate; leave straight out to the right
-  const officeIn = [OFF(34, ic - LN), OFF(20, ic - LN), OFF(13, -3), OFF(12.6, 2), OFF(10, 8.2), OFF(2, 11), OFF(-10, 11), OFF(-20, 11), OFF(-25, 12), OFF(-28.3, 14), OFF(-29.2, 16.6), OFF(-27.7, 18.4), OFF(-25.6, 18.7), OFF(-23.5, 18.7)];   // (v254) turns inside the tree at along -31.6   // (v245) bays on the right of the forecourt: the lobby and its steps are at along -9
-  const officeOut = [OFF(-23.5, 18.7), OFF(-18.8, 18.2), OFF(-15, 16.2), OFF(-9, 14.3), OFF(2, 13), OFF(9, 10), OFF(12.6, 3), OFF(13.2, -1), OFF(17, ic + LN), OFF(30, ic + LN)];
+  const officeIn = [OFF(34, ic - LN), OFF(20, ic - LN), OFF(13, -3), OFF(12.6, 2), OFF(12, 8), OFF(9, 14.5), OFF(7.1, 20.2), OFF(7.1, 23), OFF(7.1, 25.6)];   // (v254) turns inside the tree at along -31.6   // (v245) bays on the right of the forecourt: the lobby and its steps are at along -9
+  const pRev = smoothPath([OFF(2, 15.2), OFF(3, 15.2), OFF(5.6, 16.8), OFF(7.1, 20), OFF(7.1, 23), OFF(7.1, 25.6)], 3);   // (v264, ledat) bay under the tree by the LED screen, nose in; backed along from its end (the bay) to its start
+  const officeOut = [OFF(2, 15.2), OFF(4.5, 15.2), OFF(8.8, 13.9), OFF(12.2, 9.8), OFF(13.2, 4), OFF(13.2, -1), OFF(17, ic + LN), OFF(30, ic + LN)];
   // wharf: down the approach (southbound lane), left across under the conveyor, east, U-turn, park beside Chòi Taluy nose west; leave round the motorbikes
   const TA = [-45, -899.2];
   const wharfIn = [[-83.2, -899], [-82.2, -908.5], [-77, -914], [-46, -914], [-38, -911.5], [-36, -904], [-40, -899.3], TA];   // crosses under the conveyor gallery between its trestles (z -902 / -929)
@@ -10829,14 +10830,16 @@ function buildRanger79C() {
   const veh = { x: 0, z: 0, heading: 0, hl: 2.7, hw: 1, v: 0, hidden: false }; vehicles.push(veh);
   const WB = 3.27, drv = trafficCar(g, veh, WB), lot = window.OFFICE_LOT || { owner: null };
   const PARK_WHARF = 1800, PARK_OFFICE = 300;
-  const V = { st: "office", t0: 12, s: 0, v: 0 }; window.RANGER79C = { V, veh, g, pTo, pBack };
-  drv.place(pTo, 0);
+  const V = { st: "office", t0: 12, s: 0, v: 0 }; window.RANGER79C = { V, veh, g, pTo, pBack, pRev };
+  drv.place(pRev, pRev.total);
   let spin = 0; const roll = ds => { spin -= ds / .38; for (const w of wheels) w.rotation.z = spin; };
   anim.push((t, dt) => {
     dt = Math.min(dt || .016, .1);
     if (V.st === "office" || V.st === "wharf") { veh.v = 0;
-      if (V.st === "office" && t > V.t0 && lot.owner && lot.owner !== V) V.t0 = t + 5;
-      if (t > V.t0) { if (V.st === "office") lot.owner = V; V.st = V.st === "office" ? "to" : "back"; V.s = 0; V.v = 0; } return; }
+      if (V.st === "office" && t > V.t0 && ((lot.owner && lot.owner !== V) || window.BIKE_YARD)) V.t0 = t + 5;
+      if (t > V.t0) { if (V.st === "office") lot.owner = V; V.st = V.st === "office" ? "rev" : "back"; V.s = V.st === "rev" ? pRev.total : 0; V.v = 0; } return; }
+    if (V.st === "rev") { V.v += clamp(Math.min(1.4, .3 + (pRev.total - V.s) * .5, .2 + V.s * .5) - V.v, -3 * dt, 1.1 * dt); V.s -= V.v * dt; roll(-V.v * dt);   // (v264) backs out of the bay, then drives off
+      if (V.s <= 0) { V.s = 0; V.v = 0; V.st = "to"; } drv.place(pRev, V.s); veh.v = V.v; return; }
     const P = V.st === "to" ? pTo : pBack, q = P.at(V.s), ii = iOf(q), aa = aOf(q), left = P.total - V.s;
     const inside = ii > -1 && aa > -40 && aa < 40, atGate = aa > -2 && aa < 28 && ii > -9 && ii < 9, deck = q[1] < -893;
     let want = Math.min(atGate ? 2.2 : inside ? 3.8 : deck ? 4.5 : 11, P.bendSpeed(V.s, 22, inside ? 3.8 : 11), .4 + left * .5, .8 + V.s * .5);
@@ -10862,8 +10865,9 @@ function buildCamry79A() {
   const go = goL.slice(near(goL, OFF(34, ic + LN)) + 1), back = backL.slice(0, near(backL, OFF(34, ic - LN)));
   // office: same entry loop as the Ranger, but it parks one row further in (i 24.3), nose to the gate
   const PI_ = 22.4;
-  const officeIn = [OFF(34, ic - LN), OFF(20, ic - LN), OFF(13, -3), OFF(12.6, 2), OFF(10, 8.2), OFF(2, 11), OFF(-10, 11), OFF(-20, 11), OFF(-25, 12), OFF(-28.2, 14.2), OFF(-29.5, 17.4), OFF(-29.1, 20.4), OFF(-27.2, 22.2), OFF(-24.5, PI_)];
-  const officeOut = [OFF(-24.5, PI_), OFF(-20, 21.4), OFF(-14, 19), OFF(-8, 16.6), OFF(0, 14.4), OFF(6.5, 12), OFF(11, 7.8), OFF(12.6, 3), OFF(13.2, -1), OFF(17, ic + LN), OFF(30, ic + LN)];
+  const officeIn = [OFF(34, ic - LN), OFF(20, ic - LN), OFF(13, -3), OFF(12.6, 2), OFF(12.9, 8), OFF(12.3, 14.5), OFF(11.75, 20), OFF(11.75, 23), OFF(11.75, 26.2)];
+  const pRev = smoothPath([OFF(5, 15.6), OFF(6.2, 15.6), OFF(9.8, 17.2), OFF(11.75, 20.6), OFF(11.75, 23), OFF(11.75, 26.2)], 3);   // (v264, ledat) bay under the tree by the LED screen, nose in; backed along from its end (the bay) to its start
+  const officeOut = [OFF(5, 15.6), OFF(7, 15.4), OFF(10.4, 13.6), OFF(12.7, 9.4), OFF(13.2, 4), OFF(13.2, -1), OFF(17, ic + LN), OFF(30, ic + LN)];
   // wharf: like the Ranger, but it parks 3.5 m south of it at (-44.5, -902.7), nose west
   const TA = [-44.5, -902.7];
   const wharfIn = [[-83.2, -899], [-82.2, -908.5], [-77, -914.5], [-46, -914.5], [-37, -912.5], [-34.5, -907.5], [-37.5, -903], TA];
@@ -10906,14 +10910,16 @@ function buildCamry79A() {
   const veh = { x: 0, z: 0, heading: 0, hl: 2.5, hw: .95, v: 0, hidden: false }; vehicles.push(veh);
   const WB = 2.775, drv = trafficCar(g, veh, WB), lot = window.OFFICE_LOT || (window.OFFICE_LOT = { owner: null });
   const PARK_WHARF = 1800, PARK_OFFICE = 300;
-  const V = { st: "office", t0: 150, s: 0, v: 0 }; window.CAMRY79A = { V, veh, g, pTo, pBack };   // leaves ~2.5 min after the Ranger
-  drv.place(pTo, 0);
+  const V = { st: "office", t0: 150, s: 0, v: 0 }; window.CAMRY79A = { V, veh, g, pTo, pBack, pRev };   // leaves ~2.5 min after the Ranger
+  drv.place(pRev, pRev.total);
   let spin = 0; const roll = ds => { spin -= ds / .335; for (const w of wheels) w.rotation.z = spin * w.userData.sg; };
   anim.push((t, dt) => {
     dt = Math.min(dt || .016, .1);
     if (V.st === "office" || V.st === "wharf") { veh.v = 0;
-      if (V.st === "office" && t > V.t0 && lot.owner && lot.owner !== V) V.t0 = t + 5;
-      if (t > V.t0) { if (V.st === "office") lot.owner = V; V.st = V.st === "office" ? "to" : "back"; V.s = 0; V.v = 0; } return; }
+      if (V.st === "office" && t > V.t0 && ((lot.owner && lot.owner !== V) || window.BIKE_YARD)) V.t0 = t + 5;
+      if (t > V.t0) { if (V.st === "office") lot.owner = V; V.st = V.st === "office" ? "rev" : "back"; V.s = V.st === "rev" ? pRev.total : 0; V.v = 0; } return; }
+    if (V.st === "rev") { V.v += clamp(Math.min(1.4, .3 + (pRev.total - V.s) * .5, .2 + V.s * .5) - V.v, -3 * dt, 1.1 * dt); V.s -= V.v * dt; roll(-V.v * dt);   // (v264) backs out of the bay, then drives off
+      if (V.s <= 0) { V.s = 0; V.v = 0; V.st = "to"; } drv.place(pRev, V.s); veh.v = V.v; return; }
     const P = V.st === "to" ? pTo : pBack, q = P.at(V.s), ii = iOf(q), aa = aOf(q), left = P.total - V.s;
     const inside = ii > -1 && aa > -40 && aa < 40, atGate = aa > -2 && aa < 28 && ii > -9 && ii < 9, deck = q[1] < -893;
     let want = Math.min(atGate ? 2.2 : inside ? 3.8 : deck ? 4.5 : 11, P.bendSpeed(V.s, 22, inside ? 3.8 : 11), .4 + left * .5, .8 + V.s * .5);
@@ -11093,8 +11099,8 @@ const CREW = (() => {
    from ledat's Blender files (khach_dennis_glb.txt / khach_mei_glb.txt = base64 of the glb). (v252) The scans got a small skeleton
    (rig.py: root, chest, head, jaw, and the free left arm = arm, fore, hand; Dennis's sleeve was cut loose from the jacket), so they talk with gestures, see visitorTalk().
    Position = OFF(a, i): a metres along the office fence from the gate, i metres inward; last number = turn in radians from facing the road (Dennis's head is already turned to his right). */
-/* (v254, ledat) beside the biểu trưng under the LED screen (before: OFF(-1.35, 17), OFF(-.2, 17)) */
-const VISITORS = [["khach_dennis", 4.3, 23.6, -1.05], ["khach_mei", 5.45, 23.6, 1.45]];
+/* (v264, ledat) before the lobby, beside the biểu trưng (v254-v263: under the LED screen, OFF(4.3 / 5.45, 23.6)) */
+const VISITORS = [["khach_dennis", -16.35, 17.3, -1.05], ["khach_mei", -15.2, 17.3, 1.45]];
 /* (v252, ledat) the two take turns of 6.5 s: the speaker moves the mouth, the head and the free arm, the other one listens, nods and shifts a little.
    T: seconds (shared clock), r: 0 Dennis, 1 Mei; all angles in degrees in model axes (+z = front, +x = the free left arm's side). */
 function visitorTalk(B, T, r) {
@@ -11130,9 +11136,10 @@ function buildVisitors() {
 /* (v243, ledat) Tết 2027 at the office lobby: the 3D biểu trưng from ledat's Blender model (tet2027.glb / tet2027_glb.txt, 5.8 x 1.2 x 2.6 m,
    "CẢNG CAM RANH – PHẤN ĐẤU HOÀN THÀNH KẾ HOẠCH NĂM 2027", Mừng Xuân Đinh Mùi) on the forecourt just in front of the entrance steps,
    and the red banner "MỪNG ĐẢNG - MỪNG XUÂN" hung under the wavy canopy between the two middle columns (office.js canopy: along BX+1.9 = -9.1, v245). */
-/* (v254, ledat) the biểu trưng with its flowers now stands under the LED screen, (v255, ledat) right up against the wall of the wing (before: OFF(8.65, 25.0)). TET_LOBBY = its former place on the lobby axis
-   (kept on ledat's request, to move it back: also restore the car routes and people from the *.v253bak.js files); the peach blossom and the banner stay there. */
-const TET_LOBBY = [-9.1, 19.0], TET_SPOT = [9.6, 30.5];   // OFF(along, inward) of the middle of the plinth's back edge
+/* (v264, ledat) new biểu trưng "35 NĂM - CHÚC MỪNG NĂM MỚI 2027" (red arch, gold letters, goat; bieutrung35.glb, made from ledat's PA2 model by
+   mdl-tools/emblem.py, 7.4 x 1.2 x 4.35 m) back on the lobby axis, with the mai and chrysanthemum pots on both sides. It replaces the first
+   "Tết 2027" biểu trưng (tet2027.glb), which stood under the LED screen from v254 to v263 (*.v263bak.js). */
+const TET_LOBBY = [-9.1, 19.0], TET_SPOT = TET_LOBBY;   // OFF(along, inward) of the middle of the plinth's back edge
 function buildTet2027() {
   const n = SITE.officeN, th = Math.atan2(-n[0], n[1]);   // local +Z (the front) faces the road
   const at = (a, y, i) => { const c = OFF(a, i); return V3(c[0], y, c[1]); };
@@ -11165,15 +11172,16 @@ function buildTet2027() {
   // ---- biểu trưng (glb): stand-in box until the model is loaded / when far ----
   const g = new THREE.Group(); g.userData.dyn = true; g.position.copy(at(TET_SPOT[0], 0, TET_SPOT[1])); g.rotation.y = th; scene.add(g);   // dyn: keep it (and the stand-in) out of mergeStatic
   const fb = new THREE.Group(); g.add(fb);
-  { const m = c => new THREE.MeshLambertMaterial({ color: c }); const p = new THREE.Mesh(new THREE.BoxGeometry(5.8, .2, 1.2), m(0x1d4fa0)); p.position.set(0, .1, .6); fb.add(p);
-    const b = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.2, .3), m(0xf2f4f6)); b.position.set(-.1, .8, .17); fb.add(b);
-    for (const [x, hh, c] of [[-2.0, 2.4, 0x1f5fb8], [2.3, 1.9, 0x13306e], [-2.5, 1.5, 0xf2b21a], [2.6, 1.4, 0xf2b21a]]) { const w = new THREE.Mesh(new THREE.BoxGeometry(.8, hh, .25), m(c)); w.position.set(x, .2 + hh / 2, .12); fb.add(w); } }
+  { const m = c => new THREE.MeshLambertMaterial({ color: c }), bx = (w, h, d, c, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m(c)); b.position.set(x, y, z); fb.add(b); return b; };
+    bx(7.4, .2, 1.2, 0x0a46a0, 0, .1, .6); bx(3.4, 1.1, .3, 0xf2f4f6, 0, .75, .5); bx(1.4, .9, .1, 0x12479c, -.4, 1.8, .7); bx(1.2, 2.3, .26, 0x2d9be0, -1.6, 1.35, .48); bx(1.2, 1.7, .26, 0x13408c, 2, 1.05, .48); bx(.8, .6, .4, 0xc4161c, 3.1, .5, .9);
+    const sh = new THREE.Shape(); sh.absellipse(0, .2, 3.63, 4.15, 0, Math.PI, false, 0); sh.lineTo(-2.62, .2); sh.absellipse(0, .2, 2.62, 3.3, Math.PI, 0, true, 0); sh.lineTo(3.63, .2);
+    const ar = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .3, bevelEnabled: false, curveSegments: 20 }), m(0xc81018)); ar.position.z = .03; fb.add(ar); }
   tetFlowers(g.position, th);
   let glb = null, asked = false;
   const load = () => { try {
     const get = (url, type, ok, bad) => { const x = new XMLHttpRequest(); x.open("GET", url); x.responseType = type;
       x.onload = () => (x.status === 200 || (x.status === 0 && x.response)) ? ok(x.response) : bad(); x.onerror = bad; x.send(); };
-    new Promise((res, rej) => get("tet2027.glb?v=243", "arraybuffer", res, () => get("tet2027_glb.txt?v=243", "text", t => { try { res(Uint8Array.from(atob(t.trim()), c => c.charCodeAt(0)).buffer); } catch (e) { rej(e); } }, rej)))
+    new Promise((res, rej) => get("bieutrung35.glb?v=264", "arraybuffer", res, () => get("bieutrung35_glb.txt?v=264", "text", t => { try { res(Uint8Array.from(atob(t.trim()), c => c.charCodeAt(0)).buffer); } catch (e) { rej(e); } }, rej)))
       .then(bin => new THREE.GLTFLoader().parse(bin, "", gl => {
         const s = gl.scene, seen = new Set();
         s.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; const m = o.material; if (!m || seen.has(m)) return; seen.add(m);
@@ -11182,7 +11190,7 @@ function buildTet2027() {
           if (m.metalness !== undefined) m.metalness = Math.min(m.metalness, .2);
           if (/LED/i.test(m.name)) { m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = .6; }
           m.needsUpdate = true; });
-        mergeGltfByMaterial(s, /^$/);   // ~180 parts -> one mesh per material (32), UVs kept for the printed panels
+        s.traverse(o => { if (o.isMesh) o.castShadow = /Do vom|Buc xanh|De ao dai|bang_giua|bang_phai|canh_buom|Hop|Do Tet|35_so/.test(o.material.name) && !/sau_/.test(o.material.name); });   // one mesh per material already (emblem.py); thin letters cast no shadow
         g.add(s); glb = s; fb.visible = false;
       }, e => console.warn("tet2027 glb", e))).catch(e => console.warn("tet2027 glb", e));
   } catch (e) { console.warn("tet2027 glb", e); } };
@@ -11198,14 +11206,14 @@ function tetFlowers(org, th) {
   const base = new THREE.Matrix4().makeRotationY(th).setPosition(org), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
   const put = (x, z, r, s, y = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, r), new THREE.Vector3(s, s, s)).premultiply(base);
   const mai = [], cuc = [];
-  // (v256, ledat) given in OFF coordinates. Left: between the plinth and the tree bed; right: pot in the corner between the plinth and the first mast, the small pots follow the kerb of the hedge bed
-  const loc = (a, i) => [-(a - TET_SPOT[0]), TET_SPOT[1] - i];
-  for (const [a, i, r] of [[13.5, 29.85, Math.PI - .2], [6.45, 28.62, .25]]) mai.push(put(...loc(a, i), r, 1.95));
-  const L7 = []; for (let k = 0; k < 7; k++) { const q = (-42 + k * 25) * Math.PI / 180; L7.push([13.5 + Math.sin(q) * .98, 29.85 - Math.cos(q) * .98]); }
-  [L7, [[7.4, 28.8], [7.12, 28.3], [6.72, 27.93], [6.27, 27.7], [5.8, 27.48], [5.33, 27.26], [4.86, 27.05]]].forEach((Q, s) => Q.forEach(([a, i], k) => cuc.push(put(...loc(a, i), k * 2.3 + (s ? 1 : -1), .56 + .05 * Math.sin(k * 2.1 + s)))));
+  // (v264, ledat) the same on both sides of the new, wider biểu trưng
+  for (const s of [-1, 1]) {
+    mai.push(put(s * 4.92, .62, s > 0 ? .25 : Math.PI - .2, 1.95));
+    for (let k = 0; k < 7; k++) { const a = (-42 + k * 25) * Math.PI / 180, R = 1.18; cuc.push(put(s * (4.92 + Math.sin(a) * R), .62 + Math.cos(a) * R, k * 2.3 + s, .56 + .05 * Math.sin(k * 2.1 + s))); }
+  }
   // (v249, ledat) peach blossom (hoa đào) on the landing at the top of the steps, where the red mat was (OFF i 25.7, landing .75 m high);
   // small lisianthus pots (cát tường) in a row at the foot of the biểu trưng's back
-  const lob = OFF(...TET_LOBBY), dao = [new THREE.Matrix4().compose(new THREE.Vector3(0, .75, -6.7), q.setFromAxisAngle(up, .1), new THREE.Vector3(2, 2, 2)).premultiply(new THREE.Matrix4().makeRotationY(th).setPosition(V3(lob[0], 0, lob[1])))], cat = []; for (let k = 0; k < 13; k++) cat.push(put(-2.58 + k * .43, -.25, k * 1.9, .43 + .025 * Math.sin(k * 2.7)));
+  const lob = OFF(...TET_LOBBY), dao = [new THREE.Matrix4().compose(new THREE.Vector3(0, .75, -6.7), q.setFromAxisAngle(up, .1), new THREE.Vector3(2, 2, 2)).premultiply(new THREE.Matrix4().makeRotationY(th).setPosition(V3(lob[0], 0, lob[1])))], cat = []; for (let k = 0; k < 17; k++) cat.push(put(-3.44 + k * .43, -.25, k * 1.9, .43 + .025 * Math.sin(k * 2.7)));
   const sets = [["hoa_mai", mai, [11]], ["hoa_cuc", cuc, [4.6, 14]], ["hoa_dao", dao, [11]], ["hoa_cat_tuong", cat, [3.6, 11]]].map(([file, M, dist]) => ({ file, M, dist, im: null, P: M.map(m => new THREE.Vector3().setFromMatrixPosition(m)) }));
   const load = S => glbFile(S.file, 248).then(sc => {
     S.im = []; for (let k = 0; k <= S.dist.length; k++) { const o = sc.getObjectByName("LOD" + k), t = o.material.map; t.encoding = THREE.LinearEncoding; t.anisotropy = 4; t.needsUpdate = true;
@@ -12578,8 +12586,8 @@ function spawnNPCs() {
     npcs.push({ c, x: s[0], z: s[1], path: null, wait: R() * 4, heading: 0, spots, speed: 1.5, jitter: 14 });
   });
   // (v250, ledat) ledat's male and female models (walkers.js) stand and talk to each other, both turned a little towards the road;
-  // (v254, ledat) in front of the biểu trưng under the LED screen (before: OFF(-14.62 / -15.72, 12.35))
-  { const pm = OFF(11.9, 25.3), pf = OFF(10.8, 25.3), rd = OFF(11.35, 0), hd = (p, q) => Math.atan2(q[0] - p[0], q[1] - p[1]);
+  // (v264, ledat) before the lobby, in front of the biểu trưng (v254-v263: OFF(11.9 / 10.8, 25.3) under the LED screen)
+  { const pm = OFF(-6.4, 14.6), pf = OFF(-7.5, 14.6), rd = OFF(-6.95, 0), hd = (p, q) => Math.atan2(q[0] - p[0], q[1] - p[1]);
     [["walk_nam", 1.74, pm, pf, 0], ["walk_nu", 1.63, pf, pm, 1]].forEach(([file, h, p, q, role]) => {
       const to = hd(p, q), road = hd(p, rd), turn = Math.atan2(Math.sin(road - to), Math.cos(road - to)) > 0 ? .3 : -.3;
       const c = makeWalker(file, h, { talk: { role, look: turn * 180 / Math.PI } }); scene.add(c.group);

@@ -11,8 +11,9 @@ function buildCamry79A() {
   const go = goL.slice(near(goL, OFF(34, ic + LN)) + 1), back = backL.slice(0, near(backL, OFF(34, ic - LN)));
   // office: same entry loop as the Ranger, but it parks one row further in (i 24.3), nose to the gate
   const PI_ = 22.4;
-  const officeIn = [OFF(34, ic - LN), OFF(20, ic - LN), OFF(13, -3), OFF(12.6, 2), OFF(10, 8.2), OFF(2, 11), OFF(-10, 11), OFF(-20, 11), OFF(-25, 12), OFF(-28.2, 14.2), OFF(-29.5, 17.4), OFF(-29.1, 20.4), OFF(-27.2, 22.2), OFF(-24.5, PI_)];
-  const officeOut = [OFF(-24.5, PI_), OFF(-20, 21.4), OFF(-14, 19), OFF(-8, 16.6), OFF(0, 14.4), OFF(6.5, 12), OFF(11, 7.8), OFF(12.6, 3), OFF(13.2, -1), OFF(17, ic + LN), OFF(30, ic + LN)];
+  const officeIn = [OFF(34, ic - LN), OFF(20, ic - LN), OFF(13, -3), OFF(12.6, 2), OFF(12.9, 8), OFF(12.3, 14.5), OFF(11.75, 20), OFF(11.75, 23), OFF(11.75, 26.2)];
+  const pRev = smoothPath([OFF(5, 15.6), OFF(6.2, 15.6), OFF(9.8, 17.2), OFF(11.75, 20.6), OFF(11.75, 23), OFF(11.75, 26.2)], 3);   // (v264, ledat) bay under the tree by the LED screen, nose in; backed along from its end (the bay) to its start
+  const officeOut = [OFF(5, 15.6), OFF(7, 15.4), OFF(10.4, 13.6), OFF(12.7, 9.4), OFF(13.2, 4), OFF(13.2, -1), OFF(17, ic + LN), OFF(30, ic + LN)];
   // wharf: like the Ranger, but it parks 3.5 m south of it at (-44.5, -902.7), nose west
   const TA = [-44.5, -902.7];
   const wharfIn = [[-83.2, -899], [-82.2, -908.5], [-77, -914.5], [-46, -914.5], [-37, -912.5], [-34.5, -907.5], [-37.5, -903], TA];
@@ -55,14 +56,16 @@ function buildCamry79A() {
   const veh = { x: 0, z: 0, heading: 0, hl: 2.5, hw: .95, v: 0, hidden: false }; vehicles.push(veh);
   const WB = 2.775, drv = trafficCar(g, veh, WB), lot = window.OFFICE_LOT || (window.OFFICE_LOT = { owner: null });
   const PARK_WHARF = 1800, PARK_OFFICE = 300;
-  const V = { st: "office", t0: 150, s: 0, v: 0 }; window.CAMRY79A = { V, veh, g, pTo, pBack };   // leaves ~2.5 min after the Ranger
-  drv.place(pTo, 0);
+  const V = { st: "office", t0: 150, s: 0, v: 0 }; window.CAMRY79A = { V, veh, g, pTo, pBack, pRev };   // leaves ~2.5 min after the Ranger
+  drv.place(pRev, pRev.total);
   let spin = 0; const roll = ds => { spin -= ds / .335; for (const w of wheels) w.rotation.z = spin * w.userData.sg; };
   anim.push((t, dt) => {
     dt = Math.min(dt || .016, .1);
     if (V.st === "office" || V.st === "wharf") { veh.v = 0;
-      if (V.st === "office" && t > V.t0 && lot.owner && lot.owner !== V) V.t0 = t + 5;
-      if (t > V.t0) { if (V.st === "office") lot.owner = V; V.st = V.st === "office" ? "to" : "back"; V.s = 0; V.v = 0; } return; }
+      if (V.st === "office" && t > V.t0 && ((lot.owner && lot.owner !== V) || window.BIKE_YARD)) V.t0 = t + 5;
+      if (t > V.t0) { if (V.st === "office") lot.owner = V; V.st = V.st === "office" ? "rev" : "back"; V.s = V.st === "rev" ? pRev.total : 0; V.v = 0; } return; }
+    if (V.st === "rev") { V.v += clamp(Math.min(1.4, .3 + (pRev.total - V.s) * .5, .2 + V.s * .5) - V.v, -3 * dt, 1.1 * dt); V.s -= V.v * dt; roll(-V.v * dt);   // (v264) backs out of the bay, then drives off
+      if (V.s <= 0) { V.s = 0; V.v = 0; V.st = "to"; } drv.place(pRev, V.s); veh.v = V.v; return; }
     const P = V.st === "to" ? pTo : pBack, q = P.at(V.s), ii = iOf(q), aa = aOf(q), left = P.total - V.s;
     const inside = ii > -1 && aa > -40 && aa < 40, atGate = aa > -2 && aa < 28 && ii > -9 && ii < 9, deck = q[1] < -893;
     let want = Math.min(atGate ? 2.2 : inside ? 3.8 : deck ? 4.5 : 11, P.bendSpeed(V.s, 22, inside ? 3.8 : 11), .4 + left * .5, .8 + V.s * .5);

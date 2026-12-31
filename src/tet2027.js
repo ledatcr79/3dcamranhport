@@ -1,9 +1,10 @@
 /* (v243, ledat) Tết 2027 at the office lobby: the 3D biểu trưng from ledat's Blender model (tet2027.glb / tet2027_glb.txt, 5.8 x 1.2 x 2.6 m,
    "CẢNG CAM RANH – PHẤN ĐẤU HOÀN THÀNH KẾ HOẠCH NĂM 2027", Mừng Xuân Đinh Mùi) on the forecourt just in front of the entrance steps,
    and the red banner "MỪNG ĐẢNG - MỪNG XUÂN" hung under the wavy canopy between the two middle columns (office.js canopy: along BX+1.9 = -9.1, v245). */
-/* (v254, ledat) the biểu trưng with its flowers now stands under the LED screen, (v255, ledat) right up against the wall of the wing (before: OFF(8.65, 25.0)). TET_LOBBY = its former place on the lobby axis
-   (kept on ledat's request, to move it back: also restore the car routes and people from the *.v253bak.js files); the peach blossom and the banner stay there. */
-const TET_LOBBY = [-9.1, 19.0], TET_SPOT = [9.6, 30.5];   // OFF(along, inward) of the middle of the plinth's back edge
+/* (v264, ledat) new biểu trưng "35 NĂM - CHÚC MỪNG NĂM MỚI 2027" (red arch, gold letters, goat; bieutrung35.glb, made from ledat's PA2 model by
+   mdl-tools/emblem.py, 7.4 x 1.2 x 4.35 m) back on the lobby axis, with the mai and chrysanthemum pots on both sides. It replaces the first
+   "Tết 2027" biểu trưng (tet2027.glb), which stood under the LED screen from v254 to v263 (*.v263bak.js). */
+const TET_LOBBY = [-9.1, 19.0], TET_SPOT = TET_LOBBY;   // OFF(along, inward) of the middle of the plinth's back edge
 function buildTet2027() {
   const n = SITE.officeN, th = Math.atan2(-n[0], n[1]);   // local +Z (the front) faces the road
   const at = (a, y, i) => { const c = OFF(a, i); return V3(c[0], y, c[1]); };
@@ -36,15 +37,16 @@ function buildTet2027() {
   // ---- biểu trưng (glb): stand-in box until the model is loaded / when far ----
   const g = new THREE.Group(); g.userData.dyn = true; g.position.copy(at(TET_SPOT[0], 0, TET_SPOT[1])); g.rotation.y = th; scene.add(g);   // dyn: keep it (and the stand-in) out of mergeStatic
   const fb = new THREE.Group(); g.add(fb);
-  { const m = c => new THREE.MeshLambertMaterial({ color: c }); const p = new THREE.Mesh(new THREE.BoxGeometry(5.8, .2, 1.2), m(0x1d4fa0)); p.position.set(0, .1, .6); fb.add(p);
-    const b = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.2, .3), m(0xf2f4f6)); b.position.set(-.1, .8, .17); fb.add(b);
-    for (const [x, hh, c] of [[-2.0, 2.4, 0x1f5fb8], [2.3, 1.9, 0x13306e], [-2.5, 1.5, 0xf2b21a], [2.6, 1.4, 0xf2b21a]]) { const w = new THREE.Mesh(new THREE.BoxGeometry(.8, hh, .25), m(c)); w.position.set(x, .2 + hh / 2, .12); fb.add(w); } }
+  { const m = c => new THREE.MeshLambertMaterial({ color: c }), bx = (w, h, d, c, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m(c)); b.position.set(x, y, z); fb.add(b); return b; };
+    bx(7.4, .2, 1.2, 0x0a46a0, 0, .1, .6); bx(3.4, 1.1, .3, 0xf2f4f6, 0, .75, .5); bx(1.4, .9, .1, 0x12479c, -.4, 1.8, .7); bx(1.2, 2.3, .26, 0x2d9be0, -1.6, 1.35, .48); bx(1.2, 1.7, .26, 0x13408c, 2, 1.05, .48); bx(.8, .6, .4, 0xc4161c, 3.1, .5, .9);
+    const sh = new THREE.Shape(); sh.absellipse(0, .2, 3.63, 4.15, 0, Math.PI, false, 0); sh.lineTo(-2.62, .2); sh.absellipse(0, .2, 2.62, 3.3, Math.PI, 0, true, 0); sh.lineTo(3.63, .2);
+    const ar = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .3, bevelEnabled: false, curveSegments: 20 }), m(0xc81018)); ar.position.z = .03; fb.add(ar); }
   tetFlowers(g.position, th);
   let glb = null, asked = false;
   const load = () => { try {
     const get = (url, type, ok, bad) => { const x = new XMLHttpRequest(); x.open("GET", url); x.responseType = type;
       x.onload = () => (x.status === 200 || (x.status === 0 && x.response)) ? ok(x.response) : bad(); x.onerror = bad; x.send(); };
-    new Promise((res, rej) => get("tet2027.glb?v=243", "arraybuffer", res, () => get("tet2027_glb.txt?v=243", "text", t => { try { res(Uint8Array.from(atob(t.trim()), c => c.charCodeAt(0)).buffer); } catch (e) { rej(e); } }, rej)))
+    new Promise((res, rej) => get("bieutrung35.glb?v=264", "arraybuffer", res, () => get("bieutrung35_glb.txt?v=264", "text", t => { try { res(Uint8Array.from(atob(t.trim()), c => c.charCodeAt(0)).buffer); } catch (e) { rej(e); } }, rej)))
       .then(bin => new THREE.GLTFLoader().parse(bin, "", gl => {
         const s = gl.scene, seen = new Set();
         s.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; const m = o.material; if (!m || seen.has(m)) return; seen.add(m);
@@ -53,7 +55,7 @@ function buildTet2027() {
           if (m.metalness !== undefined) m.metalness = Math.min(m.metalness, .2);
           if (/LED/i.test(m.name)) { m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = .6; }
           m.needsUpdate = true; });
-        mergeGltfByMaterial(s, /^$/);   // ~180 parts -> one mesh per material (32), UVs kept for the printed panels
+        s.traverse(o => { if (o.isMesh) o.castShadow = /Do vom|Buc xanh|De ao dai|bang_giua|bang_phai|canh_buom|Hop|Do Tet|35_so/.test(o.material.name) && !/sau_/.test(o.material.name); });   // one mesh per material already (emblem.py); thin letters cast no shadow
         g.add(s); glb = s; fb.visible = false;
       }, e => console.warn("tet2027 glb", e))).catch(e => console.warn("tet2027 glb", e));
   } catch (e) { console.warn("tet2027 glb", e); } };
@@ -69,14 +71,14 @@ function tetFlowers(org, th) {
   const base = new THREE.Matrix4().makeRotationY(th).setPosition(org), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
   const put = (x, z, r, s, y = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, r), new THREE.Vector3(s, s, s)).premultiply(base);
   const mai = [], cuc = [];
-  // (v256, ledat) given in OFF coordinates. Left: between the plinth and the tree bed; right: pot in the corner between the plinth and the first mast, the small pots follow the kerb of the hedge bed
-  const loc = (a, i) => [-(a - TET_SPOT[0]), TET_SPOT[1] - i];
-  for (const [a, i, r] of [[13.5, 29.85, Math.PI - .2], [6.45, 28.62, .25]]) mai.push(put(...loc(a, i), r, 1.95));
-  const L7 = []; for (let k = 0; k < 7; k++) { const q = (-42 + k * 25) * Math.PI / 180; L7.push([13.5 + Math.sin(q) * .98, 29.85 - Math.cos(q) * .98]); }
-  [L7, [[7.4, 28.8], [7.12, 28.3], [6.72, 27.93], [6.27, 27.7], [5.8, 27.48], [5.33, 27.26], [4.86, 27.05]]].forEach((Q, s) => Q.forEach(([a, i], k) => cuc.push(put(...loc(a, i), k * 2.3 + (s ? 1 : -1), .56 + .05 * Math.sin(k * 2.1 + s)))));
+  // (v264, ledat) the same on both sides of the new, wider biểu trưng
+  for (const s of [-1, 1]) {
+    mai.push(put(s * 4.92, .62, s > 0 ? .25 : Math.PI - .2, 1.95));
+    for (let k = 0; k < 7; k++) { const a = (-42 + k * 25) * Math.PI / 180, R = 1.18; cuc.push(put(s * (4.92 + Math.sin(a) * R), .62 + Math.cos(a) * R, k * 2.3 + s, .56 + .05 * Math.sin(k * 2.1 + s))); }
+  }
   // (v249, ledat) peach blossom (hoa đào) on the landing at the top of the steps, where the red mat was (OFF i 25.7, landing .75 m high);
   // small lisianthus pots (cát tường) in a row at the foot of the biểu trưng's back
-  const lob = OFF(...TET_LOBBY), dao = [new THREE.Matrix4().compose(new THREE.Vector3(0, .75, -6.7), q.setFromAxisAngle(up, .1), new THREE.Vector3(2, 2, 2)).premultiply(new THREE.Matrix4().makeRotationY(th).setPosition(V3(lob[0], 0, lob[1])))], cat = []; for (let k = 0; k < 13; k++) cat.push(put(-2.58 + k * .43, -.25, k * 1.9, .43 + .025 * Math.sin(k * 2.7)));
+  const lob = OFF(...TET_LOBBY), dao = [new THREE.Matrix4().compose(new THREE.Vector3(0, .75, -6.7), q.setFromAxisAngle(up, .1), new THREE.Vector3(2, 2, 2)).premultiply(new THREE.Matrix4().makeRotationY(th).setPosition(V3(lob[0], 0, lob[1])))], cat = []; for (let k = 0; k < 17; k++) cat.push(put(-3.44 + k * .43, -.25, k * 1.9, .43 + .025 * Math.sin(k * 2.7)));
   const sets = [["hoa_mai", mai, [11]], ["hoa_cuc", cuc, [4.6, 14]], ["hoa_dao", dao, [11]], ["hoa_cat_tuong", cat, [3.6, 11]]].map(([file, M, dist]) => ({ file, M, dist, im: null, P: M.map(m => new THREE.Vector3().setFromMatrixPosition(m)) }));
   const load = S => glbFile(S.file, 248).then(sc => {
     S.im = []; for (let k = 0; k <= S.dist.length; k++) { const o = sc.getObjectByName("LOD" + k), t = o.material.map; t.encoding = THREE.LinearEncoding; t.anisotropy = 4; t.needsUpdate = true;

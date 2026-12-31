@@ -1144,8 +1144,8 @@ function spawnNPCs() {
     npcs.push({ c, x: s[0], z: s[1], path: null, wait: R() * 4, heading: 0, spots, speed: 1.5, jitter: 14 });
   });
   // (v250, ledat) ledat's male and female models (walkers.js) stand and talk to each other, both turned a little towards the road;
-  // (v254, ledat) in front of the biểu trưng under the LED screen (before: OFF(-14.62 / -15.72, 12.35))
-  { const pm = OFF(11.9, 25.3), pf = OFF(10.8, 25.3), rd = OFF(11.35, 0), hd = (p, q) => Math.atan2(q[0] - p[0], q[1] - p[1]);
+  // (v264, ledat) before the lobby, in front of the biểu trưng (v254-v263: OFF(11.9 / 10.8, 25.3) under the LED screen)
+  { const pm = OFF(-6.4, 14.6), pf = OFF(-7.5, 14.6), rd = OFF(-6.95, 0), hd = (p, q) => Math.atan2(q[0] - p[0], q[1] - p[1]);
     [["walk_nam", 1.74, pm, pf, 0], ["walk_nu", 1.63, pf, pm, 1]].forEach(([file, h, p, q, role]) => {
       const to = hd(p, q), road = hd(p, rd), turn = Math.atan2(Math.sin(road - to), Math.cos(road - to)) > 0 ? .3 : -.3;
       const c = makeWalker(file, h, { talk: { role, look: turn * 180 / Math.PI } }); scene.add(c.group);
